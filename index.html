@@ -4,20 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Infinite Neon Tic-Tac-Toe</title>
-  <!-- Primary MQTT.js CDN for reliable WSS multiplayer (with JS fallback to jsDelivr) -->
-  <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" defer></script>
   <style>
     :root {
-      --bg: #06070b;
-      --surface: #0f121c;
-      --surface-2: #171c2b;
-      --border: #252c44;
+      --bg: #050508;
+      --surface: #0e111b;
+      --surface-2: #161b2b;
+      --border: #252d46;
       --text: #f2f5ff;
-      --muted: #8c96b8;
+      --muted: #8e99bc;
       --cyan: #00f5ff;
-      --cyan-soft: rgba(0, 245, 255, 0.16);
-      --magenta: #ff2bd6;
-      --magenta-soft: rgba(255, 43, 214, 0.16);
+      --magenta: #ff2ad4;
       --gold: #ffd166;
       --danger: #ff4d6d;
       --success: #00e699;
@@ -27,11 +23,7 @@
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     html, body {
       min-height: 100%;
@@ -47,9 +39,9 @@
       flex-direction: column;
       align-items: center;
       background-image:
-        radial-gradient(circle at 16% 10%, rgba(0, 245, 255, 0.08), transparent 44%),
-        radial-gradient(circle at 84% 88%, rgba(255, 43, 214, 0.08), transparent 44%);
-      padding-bottom: 34px;
+        radial-gradient(circle at 15% 10%, rgba(0, 245, 255, 0.08), transparent 44%),
+        radial-gradient(circle at 85% 90%, rgba(255, 42, 212, 0.08), transparent 44%);
+      padding-bottom: 36px;
     }
 
     .hidden { display: none !important; }
@@ -68,22 +60,17 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       font-weight: 900;
       font-size: 1.04rem;
       letter-spacing: 0.06em;
       text-transform: uppercase;
       user-select: none;
     }
-
     .brand .c-x { color: var(--cyan); text-shadow: 0 0 10px rgba(0, 245, 255, 0.6); }
-    .brand .c-o { color: var(--magenta); text-shadow: 0 0 10px rgba(255, 43, 214, 0.6); }
+    .brand .c-o { color: var(--magenta); text-shadow: 0 0 10px rgba(255, 42, 212, 0.6); }
 
-    .topbar-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; }
 
     .icon-btn {
       min-width: 38px;
@@ -96,20 +83,18 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      font-size: 0.92rem;
+      font-size: 0.94rem;
       font-weight: 800;
       cursor: pointer;
       transition: border-color 0.18s, background 0.18s, transform 0.12s;
       touch-action: manipulation;
       -webkit-tap-highlight-color: transparent;
     }
-
     .icon-btn:hover { border-color: var(--cyan); background: var(--surface-2); }
     .icon-btn:active { transform: scale(0.95); }
-    .icon-btn.muted { opacity: 0.55; }
+    .icon-btn.muted { opacity: 0.52; }
 
-    /* Main Container */
+    /* Main Shell */
     .app-shell {
       width: 100%;
       max-width: 560px;
@@ -134,7 +119,7 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 18px;
-      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
     }
 
     .hero-badge {
@@ -154,7 +139,7 @@
     .invite-banner {
       padding: 10px 14px;
       border-radius: var(--radius-sm);
-      background: linear-gradient(135deg, rgba(0, 245, 255, 0.15), rgba(255, 43, 214, 0.15));
+      background: linear-gradient(135deg, rgba(0, 245, 255, 0.16), rgba(255, 42, 212, 0.16));
       border: 1px solid rgba(0, 245, 255, 0.55);
       color: #e8ffff;
       font-size: 0.88rem;
@@ -163,27 +148,11 @@
       box-shadow: 0 0 18px rgba(0, 245, 255, 0.14);
     }
 
-    h1 {
-      font-size: 1.52rem;
-      line-height: 1.22;
-      font-weight: 900;
-      margin-bottom: 8px;
-    }
+    h1 { font-size: 1.5rem; line-height: 1.22; font-weight: 900; margin-bottom: 8px; }
+    h2 { font-size: 1.12rem; font-weight: 800; margin-bottom: 8px; }
+    p.sub { color: var(--muted); font-size: 0.89rem; line-height: 1.45; margin-bottom: 14px; }
 
-    h2 {
-      font-size: 1.12rem;
-      font-weight: 800;
-      margin-bottom: 8px;
-    }
-
-    p.sub {
-      color: var(--muted);
-      font-size: 0.89rem;
-      line-height: 1.45;
-      margin-bottom: 14px;
-    }
-
-    /* Inputs & Buttons */
+    /* Form Controls */
     .field-label {
       display: block;
       font-size: 0.76rem;
@@ -201,22 +170,19 @@
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--text);
-      font-size: 0.96rem;
+      font-size: 0.95rem;
       font-family: var(--font-sans);
       outline: none;
       transition: border-color 0.2s, box-shadow 0.2s;
     }
-
     .input:focus {
       border-color: var(--cyan);
-      box-shadow: 0 0 0 3px rgba(0, 245, 255, 0.15);
+      box-shadow: 0 0 0 3px rgba(0, 245, 255, 0.16);
     }
-
     .input-code {
       font-family: var(--font-mono);
       font-weight: 800;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
+      letter-spacing: 0.12em;
       text-align: center;
     }
 
@@ -239,15 +205,14 @@
       -webkit-tap-highlight-color: transparent;
       user-select: none;
     }
-
-    .btn:hover { border-color: #4a5578; background: #1e243a; }
+    .btn:hover { border-color: #4a5680; background: #1e243a; }
     .btn:active { transform: scale(0.97); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-full { width: 100%; }
-    .btn-sm { padding: 7px 11px; font-size: 0.8rem; border-radius: 8px; }
+    .btn-sm { padding: 8px 11px; font-size: 0.8rem; border-radius: 8px; }
 
     .btn-cyan {
-      background: linear-gradient(135deg, rgba(0, 245, 255, 0.22), rgba(0, 150, 255, 0.16));
+      background: linear-gradient(135deg, rgba(0, 245, 255, 0.22), rgba(0, 145, 255, 0.16));
       border-color: rgba(0, 245, 255, 0.65);
       color: #e8ffff;
       box-shadow: 0 0 16px rgba(0, 245, 255, 0.14);
@@ -255,12 +220,12 @@
     .btn-cyan:hover { border-color: var(--cyan); box-shadow: 0 0 22px rgba(0, 245, 255, 0.28); }
 
     .btn-magenta {
-      background: linear-gradient(135deg, rgba(255, 43, 214, 0.22), rgba(170, 0, 255, 0.16));
-      border-color: rgba(255, 43, 214, 0.65);
+      background: linear-gradient(135deg, rgba(255, 42, 212, 0.22), rgba(165, 0, 255, 0.16));
+      border-color: rgba(255, 42, 212, 0.65);
       color: #ffe8fb;
-      box-shadow: 0 0 16px rgba(255, 43, 214, 0.14);
+      box-shadow: 0 0 16px rgba(255, 42, 212, 0.14);
     }
-    .btn-magenta:hover { border-color: var(--magenta); box-shadow: 0 0 22px rgba(255, 43, 214, 0.28); }
+    .btn-magenta:hover { border-color: var(--magenta); box-shadow: 0 0 22px rgba(255, 42, 212, 0.28); }
 
     .btn-danger {
       background: rgba(255, 77, 109, 0.14);
@@ -286,18 +251,28 @@
       color: var(--muted);
       white-space: nowrap;
     }
-    .status-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--muted);
-    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
     .status-pill.live .status-dot { background: var(--success); box-shadow: 0 0 8px var(--success); }
-    .status-pill.live { color: #ccffec; border-color: rgba(0, 230, 153, 0.4); }
+    .status-pill.live { color: #ccffec; border-color: rgba(0, 230, 153, 0.45); }
     .status-pill.connecting .status-dot { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
-    .status-pill.connecting { color: #fff2cc; border-color: rgba(255, 209, 102, 0.4); }
+    .status-pill.connecting { color: #fff2cc; border-color: rgba(255, 209, 102, 0.45); }
     .status-pill.error .status-dot { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
     .status-pill.error { color: #ffd6de; border-color: rgba(255, 77, 109, 0.45); }
+
+    /* Live Join Progress Box */
+    .join-progress {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(0, 245, 255, 0.08);
+      border: 1px solid rgba(0, 245, 255, 0.35);
+      color: #dcfaff;
+      font-size: 0.83rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
 
     /* Bot Difficulty Selector */
     .diff-group {
@@ -342,11 +317,7 @@
       gap: 8px;
       flex-wrap: wrap;
     }
-    .room-code-wrap {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .room-code-wrap { display: flex; align-items: center; gap: 8px; }
     .room-label {
       font-size: 0.72rem;
       font-weight: 800;
@@ -362,12 +333,7 @@
       color: var(--cyan);
       text-shadow: 0 0 10px rgba(0, 245, 255, 0.45);
     }
-    .room-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    .room-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
     /* Scoreboard & Players HUD */
     .match-hud {
@@ -382,7 +348,6 @@
       background: var(--surface);
       border: 1px solid var(--border);
     }
-
     .player-slot {
       display: flex;
       flex-direction: column;
@@ -393,40 +358,14 @@
       border: 1px solid transparent;
       transition: border-color 0.2s, background 0.2s;
     }
-    .player-slot.active-x {
-      border-color: rgba(0, 245, 255, 0.65);
-      background: rgba(0, 245, 255, 0.08);
-    }
-    .player-slot.active-o {
-      border-color: rgba(255, 43, 214, 0.65);
-      background: rgba(255, 43, 214, 0.08);
-    }
+    .player-slot.active-x { border-color: rgba(0, 245, 255, 0.65); background: rgba(0, 245, 255, 0.08); }
+    .player-slot.active-o { border-color: rgba(255, 42, 212, 0.65); background: rgba(255, 42, 212, 0.08); }
     .player-slot.right { text-align: right; align-items: flex-end; }
-    .p-tag {
-      font-size: 0.7rem;
-      font-weight: 900;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
+    .p-tag { font-size: 0.7rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; }
     .p-tag.x { color: var(--cyan); }
     .p-tag.o { color: var(--magenta); }
-    .p-name {
-      font-size: 0.88rem;
-      font-weight: 800;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 100%;
-    }
-    .score-center {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-family: var(--font-mono);
-      font-size: 1.2rem;
-      font-weight: 900;
-      padding: 0 4px;
-    }
+    .p-name { font-size: 0.88rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .score-center { display: flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 1.2rem; font-weight: 900; padding: 0 4px; }
     .score-x { color: var(--cyan); }
     .score-o { color: var(--magenta); }
     .score-sep { color: var(--muted); font-size: 0.9rem; }
@@ -448,7 +387,7 @@
     .tut-header {
       width: 100%;
       max-width: 440px;
-      background: linear-gradient(135deg, rgba(0, 245, 255, 0.1), rgba(255, 43, 214, 0.08));
+      background: linear-gradient(135deg, rgba(0, 245, 255, 0.1), rgba(255, 42, 212, 0.08));
       border: 1px solid rgba(0, 245, 255, 0.45);
       border-radius: var(--radius-sm);
       padding: 10px 12px;
@@ -465,33 +404,11 @@
       color: var(--cyan);
       letter-spacing: 0.06em;
     }
-    .tut-bar-track {
-      width: 100%;
-      height: 6px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
-      overflow: hidden;
-    }
-    .tut-bar-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--cyan), var(--magenta));
-      transition: width 0.3s ease;
-    }
-    .tut-msg {
-      font-size: 0.88rem;
-      line-height: 1.38;
-      color: var(--text);
-      font-weight: 600;
-    }
+    .tut-bar-track { width: 100%; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+    .tut-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--magenta)); transition: width 0.3s ease; }
+    .tut-msg { font-size: 0.88rem; line-height: 1.38; color: var(--text); font-weight: 600; }
 
-    .callout-slot {
-      width: 100%;
-      max-width: 440px;
-      min-height: 0;
-      display: flex;
-      justify-content: center;
-    }
+    .callout-slot { width: 100%; max-width: 440px; min-height: 0; display: flex; justify-content: center; }
     .callout-box {
       width: 100%;
       padding: 10px 14px;
@@ -506,38 +423,27 @@
       position: relative;
       z-index: 20;
     }
-    .callout-box.theme-o {
-      border-color: var(--magenta);
-      box-shadow: 0 0 22px rgba(255, 43, 214, 0.25);
-      color: #fff0fc;
-    }
-    .callout-title {
-      font-size: 0.72rem;
-      font-weight: 900;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      margin-bottom: 3px;
-      color: var(--cyan);
-    }
+    .callout-box.theme-o { border-color: var(--magenta); box-shadow: 0 0 22px rgba(255, 42, 212, 0.25); color: #fff0fc; }
+    .callout-title { font-size: 0.72rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 3px; color: var(--cyan); }
     .callout-box.theme-o .callout-title { color: var(--magenta); }
 
     /* Strict Fixed-Size Responsive 3x3 Board */
     .board-wrap {
-      width: min(92vw, 370px);
+      width: min(92vw, 390px);
       padding: 12px;
       border-radius: 20px;
-      background: #0b0e18;
+      background: #0a0d17;
       border: 2px solid var(--border);
-      box-shadow: 0 0 30px rgba(0, 0, 0, 0.75);
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.78);
       transition: border-color 0.25s ease, box-shadow 0.25s ease;
     }
     .board-wrap[data-turn="X"] {
-      border-color: rgba(0, 245, 255, 0.58);
+      border-color: rgba(0, 245, 255, 0.6);
       box-shadow: 0 0 28px rgba(0, 245, 255, 0.18), inset 0 0 18px rgba(0, 245, 255, 0.05);
     }
     .board-wrap[data-turn="O"] {
-      border-color: rgba(255, 43, 214, 0.58);
-      box-shadow: 0 0 28px rgba(255, 43, 214, 0.18), inset 0 0 18px rgba(255, 43, 214, 0.05);
+      border-color: rgba(255, 42, 212, 0.6);
+      box-shadow: 0 0 28px rgba(255, 42, 212, 0.18), inset 0 0 18px rgba(255, 42, 212, 0.05);
     }
 
     .board {
@@ -566,12 +472,7 @@
       -webkit-tap-highlight-color: transparent;
       transition: background-color 0.18s, border-color 0.18s, opacity 0.2s, box-shadow 0.2s;
     }
-
-    .cell:not(.occupied):not(.locked):hover {
-      background: #1b2138;
-      border-color: #46527d;
-    }
-
+    .cell:not(.occupied):not(.locked):hover { background: #1b2138; border-color: #46527d; }
     .cell.occupied, .cell.locked { cursor: default; }
 
     .cell.tut-target {
@@ -580,42 +481,26 @@
       animation: targetPulse 1.05s ease-in-out infinite alternate;
       cursor: pointer !important;
     }
-
     @keyframes targetPulse {
       0% { transform: scale(1); box-shadow: 0 0 10px rgba(255, 209, 102, 0.35); }
       100% { transform: scale(1.02); box-shadow: 0 0 22px rgba(255, 209, 102, 0.65); }
     }
 
-    .piece-svg {
-      width: 100%;
-      height: 100%;
-      display: block;
-      pointer-events: none;
-    }
+    .piece-svg { width: 100%; height: 100%; display: block; pointer-events: none; }
     .piece-x { stroke: var(--cyan); filter: drop-shadow(0 0 7px rgba(0, 245, 255, 0.85)); }
-    .piece-o { stroke: var(--magenta); filter: drop-shadow(0 0 7px rgba(255, 43, 214, 0.85)); }
+    .piece-o { stroke: var(--magenta); filter: drop-shadow(0 0 7px rgba(255, 42, 212, 0.85)); }
 
-    .pop-in {
-      animation: popIn 0.22s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
-    }
+    .pop-in { animation: popIn 0.22s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards; }
     @keyframes popIn {
       0% { transform: scale(0.45); opacity: 0; }
       100% { transform: scale(1); opacity: 1; }
     }
 
     /* Oldest piece dimming & pulse */
-    .cell.fading-active-x {
-      border: 2px dashed rgba(0, 245, 255, 0.9);
-      box-shadow: inset 0 0 14px rgba(0, 245, 255, 0.18);
-    }
-    .cell.fading-active-o {
-      border: 2px dashed rgba(255, 43, 214, 0.9);
-      box-shadow: inset 0 0 14px rgba(255, 43, 214, 0.18);
-    }
+    .cell.fading-active-x { border: 2px dashed rgba(0, 245, 255, 0.9); box-shadow: inset 0 0 14px rgba(0, 245, 255, 0.18); }
+    .cell.fading-active-o { border: 2px dashed rgba(255, 42, 212, 0.9); box-shadow: inset 0 0 14px rgba(255, 42, 212, 0.18); }
     .cell.fading-active-x .piece-svg,
-    .cell.fading-active-o .piece-svg {
-      animation: fadePulse 1.1s ease-in-out infinite alternate;
-    }
+    .cell.fading-active-o .piece-svg { animation: fadePulse 1.1s ease-in-out infinite alternate; }
     .next-out-tag {
       position: absolute;
       bottom: 4px;
@@ -627,17 +512,15 @@
       text-transform: uppercase;
       padding: 1px 5px;
       border-radius: 4px;
-      background: rgba(6, 7, 11, 0.82);
+      background: rgba(5, 5, 8, 0.84);
       color: var(--gold);
       pointer-events: none;
       white-space: nowrap;
     }
-
     @keyframes fadePulse {
       0% { opacity: 0.22; transform: scale(0.91); }
       100% { opacity: 0.54; transform: scale(0.98); }
     }
-
     .cell.fading-passive .piece-svg { opacity: 0.52; }
 
     /* Vanish ring flash */
@@ -694,11 +577,7 @@
       color: var(--muted);
       margin-bottom: 8px;
     }
-    .spec-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
+    .spec-list { display: flex; flex-wrap: wrap; gap: 6px; }
     .spec-chip {
       padding: 4px 10px;
       border-radius: 999px;
@@ -725,7 +604,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(3, 4, 10, 0.82);
+      background: rgba(3, 4, 10, 0.84);
       backdrop-filter: blur(5px);
       display: flex;
       align-items: center;
@@ -733,7 +612,6 @@
       padding: 16px;
       z-index: 100;
     }
-
     .modal {
       width: 100%;
       max-width: 430px;
@@ -743,36 +621,13 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 20px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.78);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
     }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 
-    .modal-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-    }
-
-    .mini-diagrams {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin: 12px 0 14px;
-    }
-    .mini-box {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px;
-      text-align: center;
-    }
-    .mini-box span {
-      display: block;
-      margin-top: 6px;
-      font-size: 0.72rem;
-      font-weight: 800;
-      color: var(--muted);
-    }
+    .mini-diagrams { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0 14px; }
+    .mini-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px; text-align: center; }
+    .mini-box span { display: block; margin-top: 6px; font-size: 0.72rem; font-weight: 800; color: var(--muted); }
 
     .rule-item {
       padding: 10px 12px;
@@ -806,7 +661,7 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      width: min(92vw, 380px);
+      width: min(92vw, 390px);
       pointer-events: none;
     }
     .toast {
@@ -823,7 +678,6 @@
     }
     .toast.error { border-color: var(--danger); color: #ffd6de; }
     .toast.success { border-color: var(--success); color: #d1ffef; }
-
     @keyframes toastIn {
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
@@ -870,14 +724,18 @@
       <div class="card">
         <div class="row" style="justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap;">
           <h2 style="margin-bottom: 0;">Play Online with Friends</h2>
-          <span id="lobby-conn-pill" class="status-pill"><span class="status-dot"></span><span id="lobby-conn-text">Checking...</span></span>
+          <span id="lobby-conn-pill" class="status-pill live"><span class="status-dot"></span><span id="lobby-conn-text">Online Ready</span></span>
         </div>
-        <p class="sub" style="margin-bottom: 12px;">Rooms stay live over WSS even if you switch apps to share the link. Up to 10 extra friends can join the King-of-the-Hill spectator queue!</p>
+        <p class="sub" style="margin-bottom: 12px;">Zero-dependency built-in WebSocket relay. Share a 6-character code or clickable link—up to 10 extra friends can queue as spectators!</p>
         <div class="stack">
           <button id="btn-create-online" class="btn btn-cyan btn-full" type="button">Create Online Room</button>
           <div class="row">
-            <input id="input-join-code" class="input input-code" type="text" maxlength="6" placeholder="ROOM CODE" aria-label="Room Code" />
+            <input id="input-join-code" class="input input-code" type="text" placeholder="CODE OR INVITE LINK" aria-label="Room Code or Invite Link" />
             <button id="btn-join-online" class="btn btn-magenta" type="button" style="white-space: nowrap;">Join Room</button>
+          </div>
+          <div id="join-progress" class="join-progress hidden">
+            <span id="join-progress-text">Connecting to relay servers...</span>
+            <button id="btn-cancel-join" class="btn btn-sm btn-danger" type="button">Cancel</button>
           </div>
         </div>
       </div>
@@ -974,7 +832,6 @@
       <div class="game-controls">
         <button id="btn-next-round" class="btn btn-cyan hidden" type="button">Next Round</button>
         <button id="btn-room-options" class="btn" type="button">⚙ Options</button>
-        <button id="btn-leave-match" class="btn btn-danger" type="button">Leave Room</button>
       </div>
 
       <!-- Spectator Queue Panel -->
@@ -997,7 +854,7 @@
         <polygon points="0 0, 8 3.5, 0 7" fill="#00f5ff"></polygon>
       </marker>
       <marker id="arrowhead-o" markerWidth="10" markerHeight="10" refX="7" refY="3.5" orient="auto">
-        <polygon points="0 0, 8 3.5, 0 7" fill="#ff2bd6"></polygon>
+        <polygon points="0 0, 8 3.5, 0 7" fill="#ff2ad4"></polygon>
       </marker>
     </defs>
     <path id="arrow-path" d="" fill="none" stroke="#00f5ff" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="6 4"></path>
@@ -1012,48 +869,48 @@
       <div class="mini-diagrams">
         <div class="mini-box">
           <svg viewBox="0 0 60 60" width="54" height="54">
-            <rect x="2" y="2" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
-            <rect x="22" y="2" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
-            <rect x="42" y="2" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
+            <rect x="2" y="2" width="16" height="16" rx="3" fill="#161b2b" stroke="#252d46"/>
+            <rect x="22" y="2" width="16" height="16" rx="3" fill="#161b2b" stroke="#252d46"/>
+            <rect x="42" y="2" width="16" height="16" rx="3" fill="#161b2b" stroke="#252d46"/>
             <rect x="2" y="22" width="16" height="16" rx="3" fill="#003a44" stroke="#00f5ff"/>
             <rect x="22" y="22" width="16" height="16" rx="3" fill="#003a44" stroke="#00f5ff"/>
             <rect x="42" y="22" width="16" height="16" rx="3" fill="#003a44" stroke="#00f5ff"/>
-            <rect x="2" y="42" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
-            <rect x="22" y="42" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
-            <rect x="42" y="42" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
+            <rect x="2" y="42" width="16" height="16" rx="3" fill="#161b2b" stroke="#252d46"/>
+            <rect x="22" y="42" width="16" height="16" rx="3" fill="#161b2b" stroke="#252d46"/>
+            <rect x="42" y="42" width="16" height="16" rx="3" fill="#161b2b" stroke="#252d46"/>
           </svg>
           <span>Horizontal</span>
         </div>
         <div class="mini-box">
           <svg viewBox="0 0 60 60" width="54" height="54">
-            <rect x="2" y="2" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
+            <rect x="2" y="2" width="16" height="16" rx="3" fill="#161b2b" stroke="#252d46"/>
             <rect x="22" y="2" width="16" height="16" rx="3" fill="#003a44" stroke="#00f5ff"/>
-            <rect x="42" y="2" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
-            <rect x="2" y="22" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
+            <rect x="42" y="2" width="16" height="16" rx="3" fill="#161b2b" stroke="#252d46"/>
+            <rect x="2" y="22" width="16" height="16" rx="3" fill="#161b2b" stroke="#252d46"/>
             <rect x="22" y="22" width="16" height="16" rx="3" fill="#003a44" stroke="#00f5ff"/>
-            <rect x="42" y="22" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
-            <rect x="2" y="42" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
+            <rect x="42" y="22" width="16" height="16" rx="3" fill="#161b2b" stroke="#252d46"/>
+            <rect x="2" y="42" width="16" height="16" rx="3" fill="#161b2b" stroke="#252d46"/>
             <rect x="22" y="42" width="16" height="16" rx="3" fill="#003a44" stroke="#00f5ff"/>
-            <rect x="42" y="42" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
+            <rect x="42" y="42" width="16" height="16" rx="3" fill="#161b2b" stroke="#252d46"/>
           </svg>
           <span>Vertical</span>
         </div>
         <div class="mini-box">
           <svg viewBox="0 0 60 60" width="54" height="54">
             <rect x="2" y="2" width="16" height="16" rx="3" fill="#003a44" stroke="#00f5ff"/>
-            <rect x="22" y="2" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
-            <rect x="42" y="2" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
-            <rect x="2" y="22" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
+            <rect x="22" y="2" width="16" height="16" rx="3" fill="#161b2b" stroke="#252d46"/>
+            <rect x="42" y="2" width="16" height="16" rx="3" fill="#161b2b" stroke="#252d46"/>
+            <rect x="2" y="22" width="16" height="16" rx="3" fill="#161b2b" stroke="#252d46"/>
             <rect x="22" y="22" width="16" height="16" rx="3" fill="#003a44" stroke="#00f5ff"/>
-            <rect x="42" y="22" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
-            <rect x="2" y="42" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
-            <rect x="22" y="42" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
+            <rect x="42" y="22" width="16" height="16" rx="3" fill="#161b2b" stroke="#252d46"/>
+            <rect x="2" y="42" width="16" height="16" rx="3" fill="#161b2b" stroke="#252d46"/>
+            <rect x="22" y="42" width="16" height="16" rx="3" fill="#161b2b" stroke="#252d46"/>
             <rect x="42" y="42" width="16" height="16" rx="3" fill="#003a44" stroke="#00f5ff"/>
           </svg>
           <span>Diagonal</span>
         </div>
       </div>
-      <div class="rule-item" style="border-color: rgba(255, 43, 214, 0.45);">
+      <div class="rule-item" style="border-color: rgba(255, 42, 212, 0.45);">
         <strong>The Infinite Twist:</strong> You can only hold <strong>3 pieces</strong> on the board at once. When you place your 4th piece, your <strong>oldest (dimmed)</strong> piece vanishes!
       </div>
       <button id="btn-tut-begin" class="btn btn-cyan btn-full" type="button" style="margin-top: 8px;">Begin Guided Match</button>
@@ -1070,12 +927,12 @@
     </div>
   </div>
 
-  <!-- MODAL: POST-LOSS DECISION (UN-DISMISSIBLE, 2 BUTTONS ONLY) -->
+  <!-- MODAL: POST-LOSS DECISION (UN-DISMISSIBLE, 2 BUTTONS) -->
   <div id="modal-loser-decision" class="modal-backdrop hidden">
     <div class="modal" style="text-align: center;">
-      <div class="hero-badge" style="color:var(--magenta); border-color:rgba(255,43,214,0.5); background:rgba(255,43,214,0.12);">Round Finished</div>
+      <div class="hero-badge" style="color:var(--magenta); border-color:rgba(255,42,212,0.5); background:rgba(255,42,212,0.12);">Round Finished</div>
       <h2 id="loser-modal-title">You Lost!</h2>
-      <p id="loser-modal-sub" class="sub" style="margin-bottom: 16px;">Choose whether to stay in this room or leave.</p>
+      <p id="loser-modal-sub" class="sub" style="margin-bottom: 16px;">Choose whether to stay in this room or leave:</p>
       <div class="stack">
         <button id="btn-loser-stay" class="btn btn-cyan btn-full" type="button">Stay as Spectator</button>
         <button id="btn-loser-leave" class="btn btn-danger btn-full" type="button">Leave Room</button>
@@ -1091,10 +948,35 @@
         <h2 style="margin-bottom:0;">How to Play</h2>
         <button class="icon-btn" data-close="modal-help" type="button" aria-label="Close">✕</button>
       </div>
-      <div class="rule-item"><strong>1. Goal:</strong> Line up 3 of your pieces horizontally, vertically, or diagonally to win.</div>
-      <div class="rule-item"><strong>2. Max 3 Pieces:</strong> Each player can only keep 3 pieces on the board. On your 4th move, your 1st (oldest) piece vanishes before the win check.</div>
-      <div class="rule-item"><strong>3. Dimmed Warning:</strong> When you have 3 pieces placed, your oldest piece pulses with a dashed border and <em>NEXT OUT</em> tag so you know it disappears on your next move.</div>
-      <div class="rule-item"><strong>4. Persistent Rooms &amp; Spectators:</strong> Refreshing or switching apps will never kick you out of a room. Up to 10 spectators can queue—when a round ends, the loser chooses <em>Stay as Spectator</em> or <em>Leave Room</em>.</div>
+      <div class="mini-diagrams" style="margin-top:4px;">
+        <div class="mini-box">
+          <svg viewBox="0 0 60 60" width="44" height="44">
+            <rect x="2" y="22" width="16" height="16" rx="3" fill="#003a44" stroke="#00f5ff"/>
+            <rect x="22" y="22" width="16" height="16" rx="3" fill="#003a44" stroke="#00f5ff"/>
+            <rect x="42" y="22" width="16" height="16" rx="3" fill="#003a44" stroke="#00f5ff"/>
+          </svg>
+          <span>Horizontal</span>
+        </div>
+        <div class="mini-box">
+          <svg viewBox="0 0 60 60" width="44" height="44">
+            <rect x="22" y="2" width="16" height="16" rx="3" fill="#003a44" stroke="#00f5ff"/>
+            <rect x="22" y="22" width="16" height="16" rx="3" fill="#003a44" stroke="#00f5ff"/>
+            <rect x="22" y="42" width="16" height="16" rx="3" fill="#003a44" stroke="#00f5ff"/>
+          </svg>
+          <span>Vertical</span>
+        </div>
+        <div class="mini-box">
+          <svg viewBox="0 0 60 60" width="44" height="44">
+            <rect x="2" y="2" width="16" height="16" rx="3" fill="#003a44" stroke="#00f5ff"/>
+            <rect x="22" y="22" width="16" height="16" rx="3" fill="#003a44" stroke="#00f5ff"/>
+            <rect x="42" y="42" width="16" height="16" rx="3" fill="#003a44" stroke="#00f5ff"/>
+          </svg>
+          <span>Diagonal</span>
+        </div>
+      </div>
+      <div class="rule-item"><strong>1. Max 3 Pieces:</strong> Each player can only keep 3 pieces on the board. On your 4th move, your oldest piece vanishes before the win check.</div>
+      <div class="rule-item"><strong>2. Dimmed Warning:</strong> When you have 3 pieces placed, your oldest piece pulses with a dashed border and <em>NEXT OUT</em> tag so you know it disappears on your next move.</div>
+      <div class="rule-item"><strong>3. Persistent Rooms &amp; Spectators:</strong> Refreshing or closing the browser will never kick you out of a room. Up to 10 spectators can queue—when a round ends, the loser chooses <em>Stay as Spectator</em> or <em>Leave Room</em>.</div>
       <div class="stack" style="margin-top: 12px;">
         <button id="btn-replay-tutorial" class="btn btn-cyan btn-full" type="button">Replay Tutorial Match</button>
         <button class="btn btn-full" data-close="modal-help" type="button">Close</button>
@@ -1140,7 +1022,7 @@
   <div id="modal-leave" class="modal-backdrop hidden">
     <div class="modal" style="text-align: center;">
       <h2>Leave Room?</h2>
-      <p id="leave-modal-desc" class="sub">Are you sure you want to leave this room? You will give up your seat or spectator queue spot.</p>
+      <p class="sub">Are you sure you want to leave this room? You will give up your seat or spectator queue spot.</p>
       <div class="row" style="justify-content: center;">
         <button class="btn" data-close="modal-leave" type="button" style="flex:1;">Stay</button>
         <button id="btn-confirm-leave" class="btn btn-danger" type="button" style="flex:1;">Leave Room</button>
@@ -1158,18 +1040,236 @@
       // Flipped to true automatically in downloaded Offline HTML package
       const OFFLINE_LOCKED = false;
 
-      // LocalStorage Keys
-      const CLIENT_ID_KEY = 'inttt_client_id_v3';
-      const PREFS_KEY = 'inttt_prefs_v3';
-      const SESSION_KEY = 'inttt_active_session_v3';
+      // ================================================================
+      // ZERO-DEPENDENCY BUILT-IN MQTT 3.1.1 OVER NATIVE WEBSOCKET (WSS)
+      // ================================================================
+      const textEnc = new TextEncoder();
+      const textDec = new TextDecoder();
 
-      // MQTT over Secure WebSockets (WSS) Brokers with Automatic Failover
+      function encodeVarInt(len) {
+        const out = [];
+        let x = len;
+        do {
+          let b = x % 128;
+          x = Math.floor(x / 128);
+          if (x > 0) b |= 0x80;
+          out.push(b);
+        } while (x > 0);
+        return out;
+      }
+
+      function encodeUtf8String(str) {
+        const bytes = textEnc.encode(str);
+        const out = new Uint8Array(2 + bytes.length);
+        out[0] = (bytes.length >> 8) & 0xff;
+        out[1] = bytes.length & 0xff;
+        out.set(bytes, 2);
+        return out;
+      }
+
+      function concatBytes(arrays) {
+        let total = 0;
+        for (const a of arrays) total += a.length;
+        const out = new Uint8Array(total);
+        let offset = 0;
+        for (const a of arrays) {
+          out.set(a, offset);
+          offset += a.length;
+        }
+        return out;
+      }
+
+      class MiniMQTT {
+        constructor(url) {
+          this.url = url;
+          this.ws = null;
+          this.connected = false;
+          this.closed = false;
+          this.buf = new Uint8Array(0);
+          this.packetId = 1;
+          this.pingTimer = null;
+          this.onConnect = null;
+          this.onMessage = null;
+          this.onClose = null;
+          this.onError = null;
+        }
+
+        connect(timeoutMs = 5500) {
+          return new Promise((resolve, reject) => {
+            let settled = false;
+            const fail = (err) => {
+              if (!settled) {
+                settled = true;
+                clearTimeout(timer);
+                this.close();
+                reject(err);
+              }
+            };
+            const timer = setTimeout(() => fail(new Error('WSS connect timeout')), timeoutMs);
+
+            try {
+              this.ws = new WebSocket(this.url, ['mqtt']);
+              this.ws.binaryType = 'arraybuffer';
+            } catch (err) {
+              return fail(err);
+            }
+
+            this.ws.onopen = () => {
+              if (this.closed) return;
+              const cid = 'nt_' + Math.random().toString(36).slice(2, 10);
+              const vh = concatBytes([
+                encodeUtf8String('MQTT'),
+                new Uint8Array([4, 0x02, 0x00, 45]) // Level 4 (3.1.1), Clean Session, Keepalive 45s
+              ]);
+              const pl = encodeUtf8String(cid);
+              const remLen = encodeVarInt(vh.length + pl.length);
+              const pkt = concatBytes([new Uint8Array([0x10, ...remLen]), vh, pl]);
+              try { this.ws.send(pkt); } catch (e) { fail(e); }
+            };
+
+            this.ws.onmessage = (ev) => {
+              if (!(ev.data instanceof ArrayBuffer)) return;
+              const chunk = new Uint8Array(ev.data);
+              this.buf = concatBytes([this.buf, chunk]);
+              this._drainBuffer(
+                () => {
+                  if (!settled) {
+                    settled = true;
+                    clearTimeout(timer);
+                    this.connected = true;
+                    this._startPing();
+                    if (this.onConnect) this.onConnect();
+                    resolve(this);
+                  }
+                },
+                (err) => fail(err)
+              );
+            };
+
+            this.ws.onerror = () => {
+              if (!settled) fail(new Error('WebSocket error'));
+              else if (this.onError) this.onError();
+            };
+
+            this.ws.onclose = () => {
+              this.connected = false;
+              this._stopPing();
+              if (!settled) fail(new Error('WebSocket closed before CONNACK'));
+              else if (!this.closed && this.onClose) this.onClose();
+            };
+          });
+        }
+
+        _drainBuffer(onConnackOk, onConnackErr) {
+          while (this.buf.length >= 2) {
+            const typeByte = this.buf[0];
+            const pktType = typeByte >> 4;
+            let mult = 1;
+            let remLen = 0;
+            let idx = 1;
+            let completeLen = false;
+
+            while (idx < this.buf.length) {
+              const b = this.buf[idx++];
+              remLen += (b & 0x7f) * mult;
+              if ((b & 0x80) === 0) { completeLen = true; break; }
+              mult *= 128;
+              if (idx > 5) return; // malformed
+            }
+            if (!completeLen) return;
+            if (this.buf.length < idx + remLen) return;
+
+            const body = this.buf.subarray(idx, idx + remLen);
+            this.buf = this.buf.subarray(idx + remLen);
+
+            if (pktType === 2) {
+              // CONNACK
+              const rc = body.length >= 2 ? body[1] : 1;
+              if (rc === 0) onConnackOk();
+              else onConnackErr(new Error('CONNACK refused: ' + rc));
+            } else if (pktType === 3) {
+              // PUBLISH
+              const qos = (typeByte >> 1) & 0x03;
+              if (body.length < 2) continue;
+              const tLen = (body[0] << 8) | body[1];
+              let pos = 2 + tLen;
+              if (body.length < pos) continue;
+              const topic = textDec.decode(body.subarray(2, pos));
+              if (qos > 0) {
+                if (body.length < pos + 2) continue;
+                const pidHi = body[pos];
+                const pidLo = body[pos + 1];
+                pos += 2;
+                if (qos === 1 && this.ws && this.ws.readyState === 1) {
+                  // PUBACK
+                  try { this.ws.send(new Uint8Array([0x40, 0x02, pidHi, pidLo])); } catch (_) {}
+                }
+              }
+              const payloadStr = textDec.decode(body.subarray(pos));
+              if (this.onMessage) this.onMessage(topic, payloadStr);
+            }
+            // SUBACK (9) & PINGRESP (13) safely consumed
+          }
+        }
+
+        subscribe(topic) {
+          if (!this.connected || !this.ws || this.ws.readyState !== 1) return;
+          const pid = this.packetId = (this.packetId % 65535) + 1;
+          const vh = new Uint8Array([(pid >> 8) & 0xff, pid & 0xff]);
+          const pl = concatBytes([encodeUtf8String(topic), new Uint8Array([0x00])]); // QoS 0
+          const remLen = encodeVarInt(vh.length + pl.length);
+          const pkt = concatBytes([new Uint8Array([0x82, ...remLen]), vh, pl]);
+          try { this.ws.send(pkt); } catch (_) {}
+        }
+
+        publish(topic, jsonObj, retain = false) {
+          if (!this.connected || !this.ws || this.ws.readyState !== 1) return;
+          const headerByte = retain ? 0x31 : 0x30; // QoS 0, optional retain
+          const tBytes = encodeUtf8String(topic);
+          const pBytes = textEnc.encode(typeof jsonObj === 'string' ? jsonObj : JSON.stringify(jsonObj));
+          const remLen = encodeVarInt(tBytes.length + pBytes.length);
+          const pkt = concatBytes([new Uint8Array([headerByte, ...remLen]), tBytes, pBytes]);
+          try { this.ws.send(pkt); } catch (_) {}
+        }
+
+        _startPing() {
+          this._stopPing();
+          this.pingTimer = setInterval(() => {
+            if (this.connected && this.ws && this.ws.readyState === 1) {
+              try { this.ws.send(new Uint8Array([0xc0, 0x00])); } catch (_) {}
+            }
+          }, 20000);
+        }
+
+        _stopPing() {
+          if (this.pingTimer) { clearInterval(this.pingTimer); this.pingTimer = null; }
+        }
+
+        close() {
+          this.closed = true;
+          this.connected = false;
+          this._stopPing();
+          if (this.ws) {
+            try { this.ws.close(); } catch (_) {}
+            this.ws = null;
+          }
+        }
+      }
+
+      // ================================================================
+      // CONSTANTS, BROKERS & STORAGE KEYS
+      // ================================================================
       const BROKERS = [
-        { name: 'EMQX', url: 'wss://broker.emqx.io:8084/mqtt' },
-        { name: 'HiveMQ', url: 'wss://broker.hivemq.com:8884/mqtt' }
+        { name: 'Eclipse 443', url: 'wss://mqtt.eclipseprojects.io:443/mqtt' },
+        { name: 'EMQX 8084', url: 'wss://broker.emqx.io:8084/mqtt' },
+        { name: 'HiveMQ 8884', url: 'wss://broker.hivemq.com:8884/mqtt' }
       ];
-      const TOPIC_PREFIX = 'inttt_v3/rooms/';
+      const TOPIC_NS = 'infinitettt/v4/';
       const ROOM_STALE_MS = 24 * 60 * 60 * 1000;
+
+      const PREFS_KEY = 'inttt_v4_prefs';
+      const SESSION_KEY = 'inttt_v4_session';
+      const TAB_LOCK_KEY = 'inttt_v4_tablock';
 
       const WIN_LINES = [
         [0, 1, 2], [3, 4, 5], [6, 7, 8],
@@ -1179,21 +1279,75 @@
 
       const $ = (id) => document.getElementById(id);
 
-      // Stable Client ID across refreshes & browser restarts
-      function getOrCreateClientId() {
-        try {
-          let id = window.localStorage.getItem(CLIENT_ID_KEY);
-          if (!id) {
-            id = 'p_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-            window.localStorage.setItem(CLIENT_ID_KEY, id);
-          }
-          return id;
-        } catch (_) {
-          return 'p_' + Math.random().toString(36).slice(2, 10);
-        }
-      }
-      const myClientId = getOrCreateClientId();
+      // ================================================================
+      // MULTI-TAB DETECTION & PERSISTENT PLAYER IDENTITY
+      // ================================================================
+      const tabId = 'tab_' + Math.random().toString(36).slice(2, 10);
+      let myPlayerId = null;
+      let tabChannel = null;
 
+      function generatePlayerId() {
+        return 'p_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+      }
+
+      function checkIfPlayerIdActiveInOtherTab(candidateId) {
+        return new Promise((resolve) => {
+          if (!candidateId) return resolve(false);
+
+          // 1. Check localStorage timestamp lock fallback
+          try {
+            const raw = window.localStorage.getItem(TAB_LOCK_KEY);
+            if (raw) {
+              const lock = JSON.parse(raw);
+              if (lock && lock.playerId === candidateId && lock.tabId !== tabId && (Date.now() - lock.ts < 3500)) {
+                return resolve(true);
+              }
+            }
+          } catch (_) {}
+
+          // 2. BroadcastChannel quick probe (120ms)
+          if (typeof BroadcastChannel !== 'function') return resolve(false);
+          let answered = false;
+          const bc = new BroadcastChannel('infinitettt_tabs');
+          bc.onmessage = (ev) => {
+            if (ev.data && ev.data.type === 'PONG' && ev.data.playerId === candidateId && ev.data.tabId !== tabId) {
+              answered = true;
+              bc.close();
+              resolve(true);
+            }
+          };
+          bc.postMessage({ type: 'PING', playerId: candidateId, tabId });
+          setTimeout(() => {
+            if (!answered) {
+              try { bc.close(); } catch (_) {}
+              resolve(false);
+            }
+          }, 120);
+        });
+      }
+
+      function startTabHeartbeat() {
+        if (typeof BroadcastChannel === 'function') {
+          tabChannel = new BroadcastChannel('infinitettt_tabs');
+          tabChannel.onmessage = (ev) => {
+            if (ev.data && ev.data.type === 'PING' && ev.data.playerId === myPlayerId && ev.data.tabId !== tabId) {
+              tabChannel.postMessage({ type: 'PONG', playerId: myPlayerId, tabId });
+            }
+          };
+        }
+        const writeLock = () => {
+          if (!myPlayerId) return;
+          try {
+            window.localStorage.setItem(TAB_LOCK_KEY, JSON.stringify({ playerId: myPlayerId, tabId, ts: Date.now() }));
+          } catch (_) {}
+        };
+        writeLock();
+        setInterval(writeLock, 1500);
+      }
+
+      // ================================================================
+      // PREFERENCES & SESSION PERSISTENCE
+      // ================================================================
       function loadPrefs() {
         const defaults = {
           onboarded: false,
@@ -1216,66 +1370,42 @@
         try { window.localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (_) {}
       }
 
-      // Persistent Active Room Session Helpers
       function loadSavedSession() {
-        try {
-          const raw = window.localStorage.getItem(SESSION_KEY);
-          if (!raw) return null;
-          const s = JSON.parse(raw);
-          if (!s || !s.snapshot) return null;
-          return s;
-        } catch (_) {
-          return null;
+        for (const store of [window.sessionStorage, window.localStorage]) {
+          try {
+            const raw = store.getItem(SESSION_KEY);
+            if (raw) {
+              const s = JSON.parse(raw);
+              if (s && s.snapshot && s.playerId) return s;
+            }
+          } catch (_) {}
         }
+        return null;
       }
 
       function saveActiveSession() {
         if (!activeRoom || activeRoom.mode === 'tutorial') return;
-        try {
-          const payload = {
-            roomCode: activeRoom.roomCode,
-            brokerIdx: activeRoom.brokerIdx,
-            mode: activeRoom.mode,
-            isOnline: activeRoom.isOnline,
-            snapshot: activeRoom.state
-          };
-          window.localStorage.setItem(SESSION_KEY, JSON.stringify(payload));
-        } catch (_) {}
+        const payload = JSON.stringify({
+          roomCode: activeRoom.roomCode,
+          brokerIdx: activeRoom.brokerIdx,
+          playerId: myPlayerId,
+          role: activeRoom.isHost ? 'host' : 'guest',
+          mode: activeRoom.mode,
+          isOnline: activeRoom.isOnline,
+          snapshot: activeRoom.state
+        });
+        try { window.sessionStorage.setItem(SESSION_KEY, payload); } catch (_) {}
+        try { window.localStorage.setItem(SESSION_KEY, payload); } catch (_) {}
       }
 
       function clearActiveSession() {
+        try { window.sessionStorage.removeItem(SESSION_KEY); } catch (_) {}
         try { window.localStorage.removeItem(SESSION_KEY); } catch (_) {}
       }
 
-      // Runtime Fallback Loader for MQTT.js (jsDelivr if unpkg failed)
-      let mqttFallbackAttempted = false;
-      function ensureMqttLoaded() {
-        return new Promise((resolve) => {
-          if (OFFLINE_LOCKED || prefs.offlineMode) return resolve(false);
-          if (window.mqtt && typeof window.mqtt.connect === 'function') return resolve(true);
-          let checks = 0;
-          const timer = setInterval(() => {
-            checks += 1;
-            if (window.mqtt && typeof window.mqtt.connect === 'function') {
-              clearInterval(timer);
-              updateLobbyConnUI();
-              resolve(true);
-            } else if (checks === 10 && !mqttFallbackAttempted) {
-              mqttFallbackAttempted = true;
-              const sc = document.createElement('script');
-              sc.src = 'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';
-              sc.async = true;
-              document.head.appendChild(sc);
-            } else if (checks >= 28) {
-              clearInterval(timer);
-              updateLobbyConnUI();
-              resolve(false);
-            }
-          }, 150);
-        });
-      }
-
-      // Web Audio API Synthesized SFX
+      // ================================================================
+      // WEB AUDIO API SYNTHESIZED SFX
+      // ================================================================
       const SFX = (() => {
         let ctx = null;
         function getCtx() {
@@ -1319,7 +1449,9 @@
         };
       })();
 
-      // Toast & Clipboard Helpers
+      // ================================================================
+      // UI HELPERS (TOAST, CLIPBOARD, VIEWS, MODALS, INVITE PARSING)
+      // ================================================================
       function showToast(msg, type = 'info') {
         const wrap = $('toast-wrap');
         const el = document.createElement('div');
@@ -1330,14 +1462,14 @@
           el.style.opacity = '0';
           el.style.transition = 'opacity 0.25s';
           setTimeout(() => el.remove(), 260);
-        }, 2700);
+        }, 2800);
       }
 
       function copyText(text, successMsg) {
         if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-          navigator.clipboard.writeText(text).then(() => {
-            showToast(successMsg || `Copied: ${text}`, 'success');
-          }).catch(() => fallbackCopy(text, successMsg));
+          navigator.clipboard.writeText(text)
+            .then(() => showToast(successMsg || `Copied: ${text}`, 'success'))
+            .catch(() => fallbackCopy(text, successMsg));
         } else {
           fallbackCopy(text, successMsg);
         }
@@ -1363,7 +1495,6 @@
         return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       }
 
-      // Views & Modals
       function showView(id) {
         ['view-onboarding', 'view-lobby', 'view-game'].forEach((v) => {
           $(v).classList.toggle('hidden', v !== id);
@@ -1373,26 +1504,26 @@
       function openModal(id) { $(id).classList.remove('hidden'); }
       function closeModal(id) { $(id).classList.add('hidden'); }
 
-      // Invite URL Extraction (?room=XXXXXX&b=0 or #room=XXXXXX)
-      function extractInviteFromUrl() {
-        try {
-          const params = new URLSearchParams(window.location.search);
-          let raw = params.get('room');
-          let bRaw = params.get('b');
-          if (!raw && window.location.hash) {
-            const m = window.location.hash.match(/room=([A-Za-z0-9]+)/i);
-            if (m) raw = m[1];
-            const mb = window.location.hash.match(/b=([01])/i);
-            if (mb) bRaw = mb[1];
-          }
-          if (!raw) return null;
-          const code = raw.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 6);
-          if (code.length < 4) return null;
-          const brokerIdx = (bRaw === '1') ? 1 : 0;
-          return { code, brokerIdx };
-        } catch (_) {
-          return null;
+      // Smart parser: handles raw 6-char code OR full invite URL (?room=XXXXXX&b=0)
+      function parseRoomInput(rawInput) {
+        const str = String(rawInput || '').trim();
+        if (!str) return null;
+        let code = null;
+        let brokerIdx = null;
+        const roomMatch = str.match(/[?&#]room=([A-Za-z0-9]{4,8})/i);
+        const bMatch = str.match(/[?&#]b=([0-2])/i);
+        if (roomMatch) {
+          code = roomMatch[1].toUpperCase().slice(0, 6);
+          if (bMatch) brokerIdx = parseInt(bMatch[1], 10);
+        } else {
+          const clean = str.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+          if (clean.length >= 4 && clean.length <= 6) code = clean;
         }
+        return code ? { code, brokerIdx } : null;
+      }
+
+      function extractInviteFromUrl() {
+        return parseRoomInput(window.location.search + window.location.hash);
       }
 
       function clearInviteFromUrl() {
@@ -1408,7 +1539,6 @@
       }
 
       let pendingInvite = OFFLINE_LOCKED ? null : extractInviteFromUrl();
-      if (pendingInvite) clearInviteFromUrl();
 
       function updateInviteUI() {
         const banner = $('onboard-invite-banner');
@@ -1428,27 +1558,22 @@
         return !OFFLINE_LOCKED && !prefs.offlineMode;
       }
 
-      function updateLobbyConnUI() {
+      function updateLobbyUI() {
         const pill = $('lobby-conn-pill');
         const txt = $('lobby-conn-text');
-        const hasMqtt = !!(window.mqtt && typeof window.mqtt.connect === 'function');
         const allowed = isOnlineAllowed();
 
         if (!allowed) {
           pill.className = 'status-pill connecting';
           txt.textContent = 'Offline Mode';
-        } else if (hasMqtt) {
+        } else {
           pill.className = 'status-pill live';
           txt.textContent = 'Online Ready';
-        } else {
-          pill.className = 'status-pill error';
-          txt.textContent = 'Offline (No Network)';
         }
 
-        const canOnline = allowed && hasMqtt;
-        $('btn-create-online').disabled = !canOnline;
-        $('btn-join-online').disabled = !canOnline;
-        $('input-join-code').disabled = !canOnline;
+        $('btn-create-online').disabled = !allowed;
+        $('btn-join-online').disabled = !allowed;
+        $('input-join-code').disabled = !allowed;
 
         $('btn-sound').textContent = prefs.sound ? '🔊' : '🔇';
         $('btn-sound').classList.toggle('muted', !prefs.sound);
@@ -1461,10 +1586,17 @@
       }
 
       function setRoomConnBadge(status, label) {
-        const pill = $('room-conn-pill');
-        const txt = $('room-conn-text');
-        pill.className = `status-pill ${status}`;
-        txt.textContent = label;
+        $('room-conn-pill').className = `status-pill ${status}`;
+        $('room-conn-text').textContent = label;
+      }
+
+      function setJoinProgress(msg) {
+        if (!msg) {
+          $('join-progress').classList.add('hidden');
+        } else {
+          $('join-progress-text').textContent = msg;
+          $('join-progress').classList.remove('hidden');
+        }
       }
 
       // Inline SVG Pieces
@@ -1474,14 +1606,12 @@
           <line x1="78" y1="22" x2="22" y2="78" />
         </svg>`;
       }
-
       function svgO() {
         return `<svg class="piece-svg piece-o" viewBox="0 0 100 100" fill="none" stroke-width="13">
           <circle cx="50" cy="50" r="30" />
         </svg>`;
       }
 
-      // Room Code Generator (excludes 0, O, 1, I)
       function generateRoomCode() {
         const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         let out = '';
@@ -1489,21 +1619,21 @@
         return out;
       }
 
-      // Core Room State Schema
+      // ================================================================
+      // CORE GAME STATE & RULES
+      // ================================================================
       function createInitialRoomState(roomCode, brokerIdx, mode, botDiff) {
-        const pX = { id: myClientId, name: prefs.nickname, isBot: false, score: 0 };
+        const pX = { id: myPlayerId, name: prefs.nickname, isBot: false, score: 0 };
         let pO = null;
-        if (mode === 'bot') {
-          pO = { id: 'BOT', name: `Neon Bot (${botDiff.toUpperCase()})`, isBot: true, score: 0 };
-        } else if (mode === 'local') {
-          pO = { id: 'LOCAL_O', name: 'Player 2', isBot: false, score: 0 };
-        } else if (mode === 'tutorial') {
-          pO = { id: 'TUT_BOT', name: 'Tutorial Bot', isBot: true, score: 0 };
-        }
+        if (mode === 'bot') pO = { id: 'BOT', name: `Neon Bot (${botDiff.toUpperCase()})`, isBot: true, score: 0 };
+        else if (mode === 'local') pO = { id: 'LOCAL_O', name: 'Player 2', isBot: false, score: 0 };
+        else if (mode === 'tutorial') pO = { id: 'TUT_BOT', name: 'Tutorial Bot', isBot: true, score: 0 };
+
         return {
           v: 1,
           roomCode,
           brokerIdx,
+          hostId: myPlayerId,
           mode,
           botDiff: botDiff || 'medium',
           updatedAt: Date.now(),
@@ -1558,7 +1688,6 @@
           const loseSym = winSym === 'X' ? 'O' : 'X';
           if (st.players[winSym]) st.players[winSym].score += 1;
 
-          // Trigger Post-Loss Decision unless Tutorial or Bot lost
           const loserObj = st.players[loseSym];
           const winnerObj = st.players[winSym];
           if (st.mode !== 'tutorial' && loserObj && !loserObj.isBot) {
@@ -1582,18 +1711,60 @@
         return true;
       }
 
-      // Local AI Bot (Minimax with Alpha-Beta + 3-Piece Queue Simulation)
+      function addPlayerToState(st, pid, name) {
+        if (st.players.X && st.players.X.id === pid) return false;
+        if (st.players.O && st.players.O.id === pid) return false;
+        if (st.spectators.some((s) => s.id === pid)) return false;
+
+        if (st.mode === 'online' && !st.players.O) {
+          st.players.O = { id: pid, name, isBot: false, score: 0 };
+        } else if (st.mode === 'online' && !st.players.X) {
+          st.players.X = { id: pid, name, isBot: false, score: 0 };
+        } else if (st.spectators.length < 10) {
+          st.spectators.push({ id: pid, name });
+        } else {
+          return false;
+        }
+        st.v += 1;
+        st.updatedAt = Date.now();
+        return true;
+      }
+
+      function isPlayerInState(st, pid) {
+        if (st.players.X && st.players.X.id === pid) return true;
+        if (st.players.O && st.players.O.id === pid) return true;
+        return st.spectators.some((s) => s.id === pid);
+      }
+
+      function getMyPlayerSymbol(st) {
+        if (st.players.X && st.players.X.id === myPlayerId) return 'X';
+        if (st.players.O && st.players.O.id === myPlayerId) return 'O';
+        return null;
+      }
+
+      function resetRoundFields(st, alternateStarter = true) {
+        if (alternateStarter) st.startingPlayer = st.startingPlayer === 'X' ? 'O' : 'X';
+        st.board = Array(9).fill(null);
+        st.movesX = [];
+        st.movesO = [];
+        st.currentPlayer = st.startingPlayer;
+        st.winner = null;
+        st.winningLine = null;
+        st.lastMoveIndex = -1;
+        st.lastVanishedIndex = -1;
+        st.awaitingLoserDecision = null;
+        st.roundId += 1;
+      }
+
+      // ================================================================
+      // LOCAL AI BOT (MINIMAX WITH 3-PIECE VANISHING QUEUE)
+      // ================================================================
       function simulateMove(board, mX, mO, idx, player) {
-        const nb = board.slice();
-        const nx = mX.slice();
-        const no = mO.slice();
+        const nb = board.slice(), nx = mX.slice(), no = mO.slice();
         const q = player === 'X' ? nx : no;
         nb[idx] = player;
         q.push(idx);
-        if (q.length > 3) {
-          const rem = q.shift();
-          nb[rem] = null;
-        }
+        if (q.length > 3) { const rem = q.shift(); nb[rem] = null; }
         return { board: nb, movesX: nx, movesO: no };
       }
 
@@ -1601,7 +1772,6 @@
         const w = checkWinBoard(board);
         if (w) return w.winner === 'O' ? 100 - depth : depth - 100;
         if (depth >= 5) return 0;
-
         const empties = [];
         for (let i = 0; i < 9; i++) if (board[i] === null) empties.push(i);
 
@@ -1632,123 +1802,124 @@
         const empties = [];
         for (let i = 0; i < 9; i++) if (st.board[i] === null) empties.push(i);
         if (!empties.length) return -1;
-
-        if (diff === 'easy' && Math.random() < 0.55) {
-          return empties[Math.floor(Math.random() * empties.length)];
+        if (diff === 'easy' && Math.random() < 0.55) return empties[Math.floor(Math.random() * empties.length)];
+        for (const idx of empties) {
+          if (checkWinBoard(simulateMove(st.board, st.movesX, st.movesO, idx, 'O').board)?.winner === 'O') return idx;
         }
         for (const idx of empties) {
-          const sim = simulateMove(st.board, st.movesX, st.movesO, idx, 'O');
-          if (checkWinBoard(sim.board)?.winner === 'O') return idx;
+          if (checkWinBoard(simulateMove(st.board, st.movesX, st.movesO, idx, 'X').board)?.winner === 'X') return idx;
         }
-        for (const idx of empties) {
-          const sim = simulateMove(st.board, st.movesX, st.movesO, idx, 'X');
-          if (checkWinBoard(sim.board)?.winner === 'X') return idx;
-        }
-        if (diff === 'medium' && Math.random() < 0.35) {
-          return empties[Math.floor(Math.random() * empties.length)];
-        }
+        if (diff === 'medium' && Math.random() < 0.35) return empties[Math.floor(Math.random() * empties.length)];
 
-        let bestScore = -Infinity;
-        let bestMoves = [];
+        let bestScore = -Infinity, bestMoves = [];
         for (const idx of empties) {
           const sim = simulateMove(st.board, st.movesX, st.movesO, idx, 'O');
           const score = minimax(sim.board, sim.movesX, sim.movesO, 0, false, -Infinity, Infinity);
           if (score > bestScore) { bestScore = score; bestMoves = [idx]; }
-          else if (score === bestScore) { bestMoves.push(idx); }
+          else if (score === bestScore) bestMoves.push(idx);
         }
         return bestMoves[Math.floor(Math.random() * bestMoves.length)];
       }
 
       // ================================================================
-      // VERIFIED 6-TURN CHOREOGRAPHED TUTORIAL (X wins on Move 6: 0-4-8)
-      // M1: X->1 | O->3
-      // M2: X->6 | O->5
-      // M3: X->2 | O->7
-      // M4: X->0 (1 vanishes) | O->1 (3 vanishes)
-      // M5: X->4 (6 vanishes) | O->3 (5 vanishes)
-      // M6: X->8 (2 vanishes) -> X=[0,4,8] DIAGONAL WIN!
+      // CHOREOGRAPHED 6-TURN GUIDED TUTORIAL (X WINS ON DIAGONAL 0-4-8)
+      // 1: X->4 | O->1
+      // 2: X->2 | O->6
+      // 3: X->7 (X=[4,2,7] -> 4 fades!) | O->3 (O=[1,6,3] -> 1 fades!)
+      // 4: X->0 (4 vanishes! X=[2,7,0]) | O->5 (1 vanishes! O=[6,3,5])
+      // 5: X->8 (2 vanishes! X=[7,0,8]) | O->2 (6 vanishes! O=[3,5,2])
+      // 6: X->4 (7 vanishes! X=[0,8,4]) -> DIAGONAL WIN!
       // ================================================================
       const TUTORIAL_STEPS = [
         {
-          target: 1,
-          botMove: 3,
-          msg: 'Step 1: Tap the glowing top-middle square to place your 1st X.',
-          xCallout: null,
-          oCallout: null
-        },
-        {
-          target: 6,
-          botMove: 5,
-          msg: 'Step 2: Tap the bottom-left square to place your 2nd X.',
+          target: 4,
+          botMove: 1,
+          msg: 'Step 1: Tap the glowing center square to place your 1st X.',
           xCallout: null,
           oCallout: null
         },
         {
           target: 2,
-          botMove: 7,
-          msg: 'Step 3: Tap the top-right square for your 3rd X. Watch what happens when you hit 3 pieces!',
+          botMove: 6,
+          msg: 'Step 2: Tap the top-right square to place your 2nd X.',
+          xCallout: null,
+          oCallout: null
+        },
+        {
+          target: 7,
+          botMove: 3,
+          msg: 'Step 3: Tap the bottom-middle square for your 3rd X. Watch what happens when you hit 3 pieces!',
           xCallout: null,
           oCallout: null
         },
         {
           target: 0,
-          botMove: 1,
-          msg: 'Step 4: Tap top-left (square 1) to place your 4th X and watch your oldest X vanish!',
+          botMove: 5,
+          msg: 'Step 4: Tap top-left to place your 4th X — watch your oldest center X vanish!',
           xCallout: {
-            cell: 1,
+            cell: 4,
             theme: 'x',
             title: 'Your Oldest X Is About to Fade!',
-            text: 'You already have 3 X\'s on the board. Placing your 4th X at top-left will make this dimmed X disappear!'
+            text: "You have 3 X's! Your next move will make this glowing center X vanish!"
           },
           oCallout: {
-            cell: 3,
+            cell: 1,
             theme: 'o',
-            title: 'Bot\'s Oldest O Will Vanish!',
-            text: 'Watch the Bot\'s fading O on the left — its 4th move will make this O disappear!'
-          }
-        },
-        {
-          target: 4,
-          botMove: 3,
-          msg: 'Step 5: Tap the center square to set up your diagonal trap!',
-          xCallout: {
-            cell: 6,
-            theme: 'x',
-            title: 'Next Piece to Vanish',
-            text: 'Now your bottom-left X is your oldest piece. Placing X in the center will make this X disappear!'
-          },
-          oCallout: {
-            cell: 5,
-            theme: 'o',
-            title: 'Bot Cycling Its Pieces',
-            text: 'The Bot\'s middle-right O is its oldest piece and will vanish as it places its 5th O.'
+            title: "Bot's Oldest O Will Vanish!",
+            text: "The Bot has 3 O's — watch its dimmed top-middle O disappear on its 4th move!"
           }
         },
         {
           target: 8,
-          botMove: null,
-          msg: 'Step 6 (Winning Move!): Tap bottom-right to complete the diagonal 3-in-a-row!',
+          botMove: 2,
+          msg: 'Step 5: Tap bottom-right to set up your diagonal trap!',
           xCallout: {
             cell: 2,
             theme: 'x',
+            title: 'Next Piece to Vanish',
+            text: 'Your top-right X is now your oldest piece. Placing X at bottom-right will make it vanish!'
+          },
+          oCallout: {
+            cell: 6,
+            theme: 'o',
+            title: 'Bot Cycling Its Pieces',
+            text: "The Bot's bottom-left O is its oldest piece and will vanish as it places its 5th O."
+          }
+        },
+        {
+          target: 4,
+          botMove: null,
+          msg: 'Step 6 (Winning Move!): Tap the center square to complete the diagonal 3-in-a-row!',
+          xCallout: {
+            cell: 7,
+            theme: 'x',
             title: 'Final Cycle for Victory!',
-            text: 'Your top-right X will vanish, leaving top-left & center — tap bottom-right for a diagonal 3-in-a-row win!'
+            text: 'Your bottom-middle X will vanish, leaving top-left & bottom-right — tap center for a diagonal WIN!'
           },
           oCallout: null
         }
       ];
 
-      // Active Runtime State
-      let activeRoom = null; // { roomCode, brokerIdx, mode, isOnline, state, joinedAt }
-      let mqttClient = null;
+      // ================================================================
+      // RUNTIME MULTIPLAYER STATE & NETWORKING
+      // ================================================================
+      let activeRoom = null; // { roomCode, brokerIdx, mode, isOnline, isHost, state, syncingSeat }
+      let activeClient = null;
+      let reconnectTimer = null;
+      let seatSyncTimer = null;
+      let joinCancelFn = null;
+      let botTimer = null;
       let tutState = null;
       let activeArrowConfig = null;
-      let botTimer = null;
 
-      function disconnectMqtt() {
-        if (mqttClient) {
-          try { mqttClient.end(true); } catch (_) {}
-          mqttClient = null;
+      function stopNetwork() {
+        if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+        if (seatSyncTimer) { clearInterval(seatSyncTimer); seatSyncTimer = null; }
+        if (activeClient) {
+          activeClient.onClose = null;
+          activeClient.onMessage = null;
+          activeClient.close();
+          activeClient = null;
         }
       }
 
@@ -1757,136 +1928,121 @@
         hideTutorialCallout();
       }
 
-      // Connect to an MQTT WSS Broker with Timeout
-      function connectBroker(brokerIdx, timeoutMs = 5000) {
-        return new Promise((resolve, reject) => {
-          if (!window.mqtt || typeof window.mqtt.connect !== 'function') {
-            return reject(new Error('MQTT library not loaded'));
-          }
-          const broker = BROKERS[brokerIdx] || BROKERS[0];
-          const client = window.mqtt.connect(broker.url, {
-            clientId: 'inttt_' + myClientId + '_' + Math.random().toString(36).slice(2, 6),
-            clean: true,
-            connectTimeout: timeoutMs,
-            reconnectPeriod: 2500,
-            keepalive: 30
-          });
-
-          let settled = false;
-          const timer = setTimeout(() => {
-            if (!settled) {
-              settled = true;
-              try { client.end(true); } catch (_) {}
-              reject(new Error('Broker timeout'));
-            }
-          }, timeoutMs);
-
-          client.once('connect', () => {
-            if (!settled) {
-              settled = true;
-              clearTimeout(timer);
-              resolve(client);
-            }
-          });
-
-          client.once('error', (err) => {
-            if (!settled) {
-              settled = true;
-              clearTimeout(timer);
-              try { client.end(true); } catch (_) {}
-              reject(err || new Error('Broker error'));
-            }
-          });
-        });
-      }
-
-      async function connectWithFailover(preferredIdx = 0) {
-        const order = preferredIdx === 1 ? [1, 0] : [0, 1];
-        for (const idx of order) {
-          try {
-            const client = await connectBroker(idx, 5000);
-            return { client, brokerIdx: idx };
-          } catch (_) {}
-        }
-        throw new Error('All WSS brokers unreachable');
-      }
+      function stateTopic(code) { return `${TOPIC_NS}${code}/state`; }
+      function cmdTopic(code) { return `${TOPIC_NS}${code}/cmd`; }
 
       function publishRoomState(st) {
         if (!activeRoom) return;
         saveActiveSession();
-        if (!activeRoom.isOnline || !mqttClient || !mqttClient.connected) return;
-        const topic = TOPIC_PREFIX + activeRoom.roomCode + '/state';
-        try {
-          mqttClient.publish(topic, JSON.stringify(st), { qos: 1, retain: true });
-        } catch (_) {}
+        if (!activeRoom.isOnline || !activeClient || !activeClient.connected) return;
+        activeClient.publish(stateTopic(activeRoom.roomCode), st, true);
       }
 
-      function attachRoomMqttListeners(client, roomCode) {
-        const topic = TOPIC_PREFIX + roomCode + '/state';
+      // Connect to fastest broker (preferring Eclipse 443 within 800ms)
+      function raceConnectForHost() {
+        return new Promise((resolve, reject) => {
+          const clients = BROKERS.map((b) => new MiniMQTT(b.url));
+          let winner = null;
+          let fallbackWinner = null;
+          let fallbackTimer = null;
+          let failedCount = 0;
 
-        client.on('connect', () => {
-          setRoomConnBadge('live', 'Live');
-          client.subscribe(topic, { qos: 1 });
+          const finish = (idx) => {
+            if (winner !== null) return;
+            winner = idx;
+            if (fallbackTimer) clearTimeout(fallbackTimer);
+            clients.forEach((c, i) => { if (i !== idx) c.close(); });
+            resolve({ client: clients[idx], brokerIdx: idx });
+          };
+
+          clients.forEach((c, idx) => {
+            c.connect(5500).then(() => {
+              if (winner !== null) { c.close(); return; }
+              if (idx === 0) {
+                finish(0);
+              } else if (fallbackWinner === null) {
+                fallbackWinner = idx;
+                fallbackTimer = setTimeout(() => finish(idx), 800);
+              }
+            }).catch(() => {
+              failedCount += 1;
+              if (failedCount === BROKERS.length && winner === null) {
+                if (fallbackTimer) clearTimeout(fallbackTimer);
+                reject(new Error('All relay servers unreachable'));
+              }
+            });
+          });
         });
+      }
 
-        client.on('reconnect', () => {
+      function bindLiveClient(client, roomCode, brokerIdx) {
+        activeClient = client;
+        const bName = BROKERS[brokerIdx]?.name || 'Relay';
+        setRoomConnBadge('live', `Live • ${bName}`);
+
+        client.subscribe(stateTopic(roomCode));
+        client.subscribe(cmdTopic(roomCode));
+
+        client.onMessage = (topic, payloadStr) => {
+          if (!activeRoom || activeRoom.roomCode !== roomCode) return;
+          let msg = null;
+          try { msg = JSON.parse(payloadStr); } catch (_) { return; }
+          if (!msg) return;
+
+          if (topic === cmdTopic(roomCode)) {
+            if (msg.type === 'JOIN' && msg.playerId && activeRoom.isHost) {
+              const changed = addPlayerToState(activeRoom.state, msg.playerId, msg.name || 'Player');
+              if (changed) {
+                publishRoomState(activeRoom.state);
+                renderGame();
+                showToast(`${msg.name || 'A friend'} joined the room!`, 'success');
+              } else {
+                // Re-publish retained state so joiner gets immediate confirmation
+                publishRoomState(activeRoom.state);
+              }
+            }
+          } else if (topic === stateTopic(roomCode)) {
+            handleIncomingRoomState(msg);
+          }
+        };
+
+        client.onClose = () => {
+          if (!activeRoom || !activeRoom.isOnline || activeRoom.roomCode !== roomCode) return;
           setRoomConnBadge('connecting', 'Reconnecting...');
-        });
-
-        client.on('offline', () => {
-          setRoomConnBadge('error', 'Reconnecting...');
-        });
-
-        client.on('message', (msgTopic, payload) => {
-          if (msgTopic !== topic || !activeRoom || activeRoom.roomCode !== roomCode) return;
-          try {
-            const incoming = JSON.parse(payload.toString());
-            if (!incoming || typeof incoming.v !== 'number') return;
-            handleIncomingRoomState(incoming);
-          } catch (_) {}
-        });
+          scheduleReconnect(roomCode, brokerIdx);
+        };
       }
 
-      function isMyClientInState(st) {
-        if (st.players.X && st.players.X.id === myClientId) return true;
-        if (st.players.O && st.players.O.id === myClientId) return true;
-        return st.spectators.some((s) => s.id === myClientId);
+      function scheduleReconnect(roomCode, brokerIdx) {
+        if (reconnectTimer) clearTimeout(reconnectTimer);
+        reconnectTimer = setTimeout(async () => {
+          if (!activeRoom || !activeRoom.isOnline || activeRoom.roomCode !== roomCode) return;
+          const c = new MiniMQTT(BROKERS[brokerIdx].url);
+          try {
+            await c.connect(5500);
+            if (!activeRoom || activeRoom.roomCode !== roomCode) { c.close(); return; }
+            bindLiveClient(c, roomCode, brokerIdx);
+            if (activeRoom.isHost) publishRoomState(activeRoom.state);
+          } catch (_) {
+            scheduleReconnect(roomCode, brokerIdx);
+          }
+        }, 2200);
       }
 
       function handleIncomingRoomState(incoming) {
-        if (!activeRoom) return;
+        if (!activeRoom || typeof incoming.v !== 'number') return;
         const local = activeRoom.state;
 
-        // Ignore older revisions
-        if (incoming.v < local.v) return;
-        if (incoming.v === local.v && incoming.updatedAt <= local.updatedAt) return;
-
-        // If room was explicitly closed by the last player
         if (incoming.closed) {
           showToast('This room has been closed.', 'info');
           leaveRoomLocalOnly();
           return;
         }
 
-        // Race-condition guard: if we just joined (<4s ago) and simultaneous join overwrote us, re-insert ourselves
-        if (!isMyClientInState(incoming) && (Date.now() - (activeRoom.joinedAt || 0) < 4000)) {
-          const patched = JSON.parse(JSON.stringify(incoming));
-          if (patched.mode === 'online' && !patched.players.O) {
-            patched.players.O = { id: myClientId, name: prefs.nickname, isBot: false, score: 0 };
-          } else if (patched.mode === 'online' && !patched.players.X) {
-            patched.players.X = { id: myClientId, name: prefs.nickname, isBot: false, score: 0 };
-          } else if (patched.spectators.length < 10) {
-            patched.spectators.push({ id: myClientId, name: prefs.nickname });
-          }
-          patched.v += 1;
-          patched.updatedAt = Date.now();
-          activeRoom.state = patched;
-          publishRoomState(patched);
-          renderGame();
-          return;
-        }
+        if (incoming.v < local.v) return;
+        if (incoming.v === local.v && incoming.updatedAt <= local.updatedAt) return;
 
-        // Sound effects for remote moves
+        // Play audio for remote moves/wins
         if (incoming.lastMoveIndex !== local.lastMoveIndex && incoming.lastMoveIndex !== -1) {
           const movedPiece = incoming.board[incoming.lastMoveIndex];
           if (movedPiece === 'X') SFX.placeX(); else SFX.placeO();
@@ -1899,37 +2055,45 @@
         }
 
         activeRoom.state = incoming;
+        if (isPlayerInState(incoming, myPlayerId)) {
+          activeRoom.syncingSeat = false;
+          if (seatSyncTimer) { clearInterval(seatSyncTimer); seatSyncTimer = null; }
+        }
+        if (incoming.hostId === myPlayerId) activeRoom.isHost = true;
+
         saveActiveSession();
         renderGame();
       }
 
-      // Visibility & Online Re-Sync (when returning from WhatsApp / sleep)
+      // Visibility & Online Re-Sync (mobile app switching)
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && activeRoom && activeRoom.isOnline && mqttClient) {
-          const topic = TOPIC_PREFIX + activeRoom.roomCode + '/state';
-          if (mqttClient.connected) {
-            mqttClient.subscribe(topic, { qos: 1 });
+        if (document.visibilityState === 'visible' && activeRoom && activeRoom.isOnline) {
+          if (activeClient && activeClient.connected) {
+            activeClient.subscribe(stateTopic(activeRoom.roomCode));
+            activeClient.subscribe(cmdTopic(activeRoom.roomCode));
+            if (activeRoom.isHost) publishRoomState(activeRoom.state);
           } else {
             setRoomConnBadge('connecting', 'Reconnecting...');
-            try { mqttClient.reconnect(); } catch (_) {}
+            scheduleReconnect(activeRoom.roomCode, activeRoom.brokerIdx);
           }
         }
       });
 
       window.addEventListener('online', () => {
-        updateLobbyConnUI();
-        if (activeRoom && activeRoom.isOnline && mqttClient && !mqttClient.connected) {
+        updateLobbyUI();
+        if (activeRoom && activeRoom.isOnline && (!activeClient || !activeClient.connected)) {
           setRoomConnBadge('connecting', 'Reconnecting...');
-          try { mqttClient.reconnect(); } catch (_) {}
+          scheduleReconnect(activeRoom.roomCode, activeRoom.brokerIdx);
         }
       });
 
       // ================================================================
-      // CREATE / JOIN / RESTORE ROOM FLOWS
+      // CREATE / JOIN (PARALLEL RACE) / RESTORE ROOM
       // ================================================================
       async function createRoom(mode) {
         cleanupLocalTimers();
-        disconnectMqtt();
+        stopNetwork();
+        if (joinCancelFn) { joinCancelFn(); joinCancelFn = null; }
 
         const botDiff = prefs.difficulty || 'medium';
         const code = generateRoomCode();
@@ -1937,22 +2101,7 @@
 
         if (!wantOnline) {
           const st = createInitialRoomState(code, 0, mode, botDiff);
-          activeRoom = { roomCode: code, brokerIdx: 0, mode, isOnline: false, state: st, joinedAt: Date.now() };
-          saveActiveSession();
-          showView('view-game');
-          renderGame();
-          return;
-        }
-
-        const ready = await ensureMqttLoaded();
-        if (!ready) {
-          if (mode === 'online') {
-            showToast('Unable to load online service. Check your connection.', 'error');
-            return;
-          }
-          // Bot/Local fallback to offline seamlessly
-          const st = createInitialRoomState(code, 0, mode, botDiff);
-          activeRoom = { roomCode: code, brokerIdx: 0, mode, isOnline: false, state: st, joinedAt: Date.now() };
+          activeRoom = { roomCode: code, brokerIdx: 0, mode, isOnline: false, isHost: true, state: st, syncingSeat: false };
           saveActiveSession();
           showView('view-game');
           renderGame();
@@ -1960,245 +2109,221 @@
         }
 
         const st = createInitialRoomState(code, 0, mode, botDiff);
-        activeRoom = { roomCode: code, brokerIdx: 0, mode, isOnline: true, state: st, joinedAt: Date.now() };
+        activeRoom = { roomCode: code, brokerIdx: 0, mode, isOnline: true, isHost: true, state: st, syncingSeat: false };
         saveActiveSession();
         showView('view-game');
         setRoomConnBadge('connecting', 'Connecting...');
         renderGame();
 
         try {
-          const { client, brokerIdx } = await connectWithFailover(0);
-          mqttClient = client;
+          const { client, brokerIdx } = await raceConnectForHost();
+          if (!activeRoom || activeRoom.roomCode !== code) { client.close(); return; }
           activeRoom.brokerIdx = brokerIdx;
           activeRoom.state.brokerIdx = brokerIdx;
-          attachRoomMqttListeners(client, code);
-
-          const topic = TOPIC_PREFIX + code + '/state';
-          client.subscribe(topic, { qos: 1 }, () => {
-            publishRoomState(activeRoom.state);
-            setRoomConnBadge('live', 'Live');
-            showToast(`Room ${code} is Live!`, 'success');
-          });
+          bindLiveClient(client, code, brokerIdx);
+          publishRoomState(activeRoom.state);
+          showToast(`Room ${code} is Live!`, 'success');
         } catch (_) {
           setRoomConnBadge('error', 'Offline');
           if (mode === 'online') {
-            showToast('Could not reach online servers. Try again.', 'error');
+            showToast('Could not reach online relay servers. Check your internet.', 'error');
           }
         }
       }
 
-      function probeBrokerForRoom(brokerIdx, code, waitMs = 4000) {
-        return new Promise(async (resolve) => {
-          let client = null;
-          try {
-            client = await connectBroker(brokerIdx, 4500);
-          } catch (_) {
-            return resolve(null);
-          }
+      function joinOnlineRoom(rawInput, preferredBrokerIdx = null) {
+        const parsed = typeof rawInput === 'object' && rawInput !== null
+          ? rawInput
+          : parseRoomInput(rawInput || $('input-join-code').value);
 
-          const topic = TOPIC_PREFIX + code + '/state';
-          let settled = false;
-          const timer = setTimeout(() => {
-            if (!settled) {
-              settled = true;
-              try { client.end(true); } catch (_) {}
-              resolve(null);
-            }
-          }, waitMs);
-
-          client.on('message', (t, payload) => {
-            if (t !== topic || settled) return;
-            try {
-              const st = JSON.parse(payload.toString());
-              const isFresh = st && !st.closed && (Date.now() - (st.updatedAt || 0) < ROOM_STALE_MS);
-              settled = true;
-              clearTimeout(timer);
-              if (isFresh) {
-                resolve({ client, state: st, brokerIdx });
-              } else {
-                try { client.end(true); } catch (_) {}
-                resolve(null);
-              }
-            } catch (_) {}
-          });
-
-          client.subscribe(topic, { qos: 1 });
-        });
-      }
-
-      async function joinRoomByCode(explicitCode, preferredBrokerIdx = 0) {
-        const raw = typeof explicitCode === 'string' ? explicitCode : $('input-join-code').value;
-        const code = raw.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 6);
-        if (code.length < 4) {
-          showToast('Enter a valid 6-character Room Code.', 'error');
+        if (!parsed || !parsed.code) {
+          showToast('Enter a valid 6-character Room Code or Invite Link.', 'error');
           return;
         }
         if (!isOnlineAllowed()) {
-          showToast('Disable Offline Mode in Settings to join online rooms.', 'error');
+          showToast('Disable Offline Mode in Options (⚙) to join online rooms.', 'error');
           return;
         }
 
+        const code = parsed.code;
+        const prefB = preferredBrokerIdx !== null ? preferredBrokerIdx : parsed.brokerIdx;
+
+        if (joinCancelFn) { joinCancelFn(); joinCancelFn = null; }
         SFX.click();
-        showToast(`Searching for Room ${code}...`, 'info');
-        const ready = await ensureMqttLoaded();
-        if (!ready) {
-          showToast('Online service unavailable. Check your internet.', 'error');
-          return;
-        }
+        setJoinProgress('Connecting to relay servers...');
 
-        const order = preferredBrokerIdx === 1 ? [1, 0] : [0, 1];
-        let found = null;
-        for (const bIdx of order) {
-          found = await probeBrokerForRoom(bIdx, code, 4000);
-          if (found) break;
-        }
+        const probes = BROKERS.map((b) => new MiniMQTT(b.url));
+        const repeatTimers = [];
+        let settled = false;
+        let anyBrokerConnected = false;
 
-        if (!found) {
-          $('input-join-code').value = code;
-          showToast(`Room "${code}" not found or has closed.`, 'error');
-          return;
-        }
-
-        const { client, state, brokerIdx } = found;
-        let mutated = false;
-
-        if (!isMyClientInState(state)) {
-          if (state.mode === 'online' && !state.players.O) {
-            state.players.O = { id: myClientId, name: prefs.nickname, isBot: false, score: 0 };
-            mutated = true;
-          } else if (state.mode === 'online' && !state.players.X) {
-            state.players.X = { id: myClientId, name: prefs.nickname, isBot: false, score: 0 };
-            mutated = true;
-          } else if (state.spectators.length < 10) {
-            state.spectators.push({ id: myClientId, name: prefs.nickname });
-            mutated = true;
-          } else {
-            try { client.end(true); } catch (_) {}
-            showToast('Room is full (2 players + max 10 spectators).', 'error');
-            return;
-          }
-        }
-
-        cleanupLocalTimers();
-        disconnectMqtt();
-        mqttClient = client;
-
-        if (mutated) {
-          state.v += 1;
-          state.updatedAt = Date.now();
-        }
-
-        activeRoom = {
-          roomCode: code,
-          brokerIdx,
-          mode: state.mode,
-          isOnline: true,
-          state,
-          joinedAt: Date.now()
+        const cleanupProbes = (keepIdx = -1) => {
+          repeatTimers.forEach((t) => clearInterval(t));
+          probes.forEach((p, i) => { if (i !== keepIdx) p.close(); });
         };
 
-        attachRoomMqttListeners(client, code);
-        if (mutated) publishRoomState(state);
-        else saveActiveSession();
+        const cancelAll = (silent = false) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(masterTimer);
+          cleanupProbes(-1);
+          setJoinProgress(null);
+          joinCancelFn = null;
+          if (!silent) showToast('Join cancelled.', 'info');
+        };
+        joinCancelFn = () => cancelAll(false);
 
-        $('input-join-code').value = '';
-        showView('view-game');
-        setRoomConnBadge('live', 'Live');
-        renderGame();
-        showToast(`Joined Room ${code}!`, 'success');
+        const masterTimer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          cleanupProbes(-1);
+          setJoinProgress(null);
+          joinCancelFn = null;
+          $('input-join-code').value = code;
+          if (!anyBrokerConnected) {
+            showToast('Could not reach online relay servers. Check your internet or disable WebSocket blocking.', 'error');
+          } else {
+            showToast(`Room ${code} not found. Ask the host to check that their room badge says 'Live'.`, 'error');
+          }
+        }, 12000);
+
+        const order = [0, 1, 2];
+        if (prefB !== null && prefB >= 0 && prefB < BROKERS.length) {
+          order.splice(order.indexOf(prefB), 1);
+          order.unshift(prefB);
+        }
+
+        order.forEach((bIdx) => {
+          const client = probes[bIdx];
+          client.connect(6000).then(() => {
+            if (settled) { client.close(); return; }
+            anyBrokerConnected = true;
+            setJoinProgress(`Connected to ${BROKERS[bIdx].name}. Looking up room ${code}...`);
+
+            client.onMessage = (topic, payloadStr) => {
+              if (settled || topic !== stateTopic(code)) return;
+              let st = null;
+              try { st = JSON.parse(payloadStr); } catch (_) { return; }
+              if (!st || st.closed || st.roomCode !== code) return;
+              if (Date.now() - (st.updatedAt || 0) > ROOM_STALE_MS) return;
+
+              // FOUND VALID ROOM STATE!
+              settled = true;
+              clearTimeout(masterTimer);
+              cleanupProbes(bIdx);
+              setJoinProgress(null);
+              joinCancelFn = null;
+              clearInviteFromUrl();
+
+              cleanupLocalTimers();
+              stopNetwork();
+
+              const alreadySeated = isPlayerInState(st, myPlayerId);
+              activeRoom = {
+                roomCode: code,
+                brokerIdx: bIdx,
+                mode: st.mode,
+                isOnline: true,
+                isHost: st.hostId === myPlayerId,
+                state: st,
+                syncingSeat: !alreadySeated
+              };
+
+              bindLiveClient(client, code, bIdx);
+              saveActiveSession();
+              $('input-join-code').value = '';
+              showView('view-game');
+              renderGame();
+              showToast(`Joined Room ${code}!`, 'success');
+
+              // If Host hasn't added us to state yet, keep sending JOIN; if Host offline >8s, self-seat cleanly
+              if (!alreadySeated) {
+                let tries = 0;
+                const sendJoin = () => client.publish(cmdTopic(code), { type: 'JOIN', playerId: myPlayerId, name: prefs.nickname, ts: Date.now() }, false);
+                sendJoin();
+                seatSyncTimer = setInterval(() => {
+                  if (!activeRoom || !activeRoom.syncingSeat) {
+                    clearInterval(seatSyncTimer);
+                    seatSyncTimer = null;
+                    return;
+                  }
+                  tries += 1;
+                  if (tries < 6) {
+                    sendJoin();
+                  } else {
+                    // Host didn't respond within ~8s -> claim seat directly & publish retained state
+                    clearInterval(seatSyncTimer);
+                    seatSyncTimer = null;
+                    if (addPlayerToState(activeRoom.state, myPlayerId, prefs.nickname)) {
+                      activeRoom.syncingSeat = false;
+                      publishRoomState(activeRoom.state);
+                      renderGame();
+                      showToast('Seated in room!', 'success');
+                    } else {
+                      activeRoom.syncingSeat = false;
+                      renderGame();
+                    }
+                  }
+                }, 1300);
+              }
+            };
+
+            client.subscribe(stateTopic(code));
+            client.subscribe(cmdTopic(code));
+
+            const sendJoin = () => {
+              if (!settled && client.connected) {
+                client.publish(cmdTopic(code), { type: 'JOIN', playerId: myPlayerId, name: prefs.nickname, ts: Date.now() }, false);
+              }
+            };
+            sendJoin();
+            let count = 0;
+            const rt = setInterval(() => {
+              count += 1;
+              if (settled || count >= 6) { clearInterval(rt); return; }
+              sendJoin();
+            }, 1200);
+            repeatTimers.push(rt);
+          }).catch(() => {});
+        });
       }
 
-      // Restore Saved Session on Page Load / Refresh
-      async function restoreSavedSession(saved) {
+      async function restoreSavedRoom(saved) {
         activeRoom = {
           roomCode: saved.roomCode,
           brokerIdx: saved.brokerIdx || 0,
           mode: saved.mode,
           isOnline: !!saved.isOnline,
+          isHost: saved.role === 'host' || saved.snapshot.hostId === myPlayerId,
           state: saved.snapshot,
-          joinedAt: 0
+          syncingSeat: false
         };
 
         showView('view-game');
         renderGame();
 
-        if (!activeRoom.isOnline || !isOnlineAllowed()) {
-          return;
-        }
+        if (!activeRoom.isOnline || !isOnlineAllowed()) return;
 
-        setRoomConnBadge('connecting', 'Syncing room...');
-        const ready = await ensureMqttLoaded();
-        if (!ready) {
-          setRoomConnBadge('error', 'Offline');
-          return;
-        }
-
+        setRoomConnBadge('connecting', 'Reconnecting...');
+        const bIdx = activeRoom.brokerIdx || 0;
+        const client = new MiniMQTT(BROKERS[bIdx].url);
         try {
-          const { client, brokerIdx } = await connectWithFailover(activeRoom.brokerIdx);
-          mqttClient = client;
-          activeRoom.brokerIdx = brokerIdx;
-          const topic = TOPIC_PREFIX + activeRoom.roomCode + '/state';
-
-          let gotRetained = false;
-          client.on('message', (t, payload) => {
-            if (t !== topic || !activeRoom) return;
-            gotRetained = true;
-            try {
-              const incoming = JSON.parse(payload.toString());
-              if (incoming && typeof incoming.v === 'number') {
-                if (incoming.v > activeRoom.state.v) {
-                  handleIncomingRoomState(incoming);
-                } else if (incoming.v < activeRoom.state.v) {
-                  publishRoomState(activeRoom.state);
-                }
-              }
-            } catch (_) {}
-          });
-
-          attachRoomMqttListeners(client, activeRoom.roomCode);
-          client.subscribe(topic, { qos: 1 }, () => {
-            setRoomConnBadge('live', 'Live');
-            // If broker lost retention, republish our snapshot after 1.5s to keep room alive
-            setTimeout(() => {
-              if (!gotRetained && activeRoom && activeRoom.isOnline && mqttClient && mqttClient.connected) {
-                publishRoomState(activeRoom.state);
-              }
-            }, 1500);
-          });
+          await client.connect(5500);
+          if (!activeRoom || activeRoom.roomCode !== saved.roomCode) { client.close(); return; }
+          bindLiveClient(client, saved.roomCode, bIdx);
+          if (activeRoom.isHost) publishRoomState(activeRoom.state);
         } catch (_) {
-          setRoomConnBadge('error', 'Reconnecting...');
+          scheduleReconnect(saved.roomCode, bIdx);
         }
       }
 
       // ================================================================
       // EXPLICIT EXIT & POST-LOSS DECISION LOGIC
       // ================================================================
-      function getMyPlayerSymbol(st) {
-        if (st.players.X && st.players.X.id === myClientId) return 'X';
-        if (st.players.O && st.players.O.id === myClientId) return 'O';
-        return null;
-      }
-
-      function resetRoundFields(st, alternateStarter = true) {
-        if (alternateStarter) {
-          st.startingPlayer = st.startingPlayer === 'X' ? 'O' : 'X';
-        }
-        st.board = Array(9).fill(null);
-        st.movesX = [];
-        st.movesO = [];
-        st.currentPlayer = st.startingPlayer;
-        st.winner = null;
-        st.winningLine = null;
-        st.lastMoveIndex = -1;
-        st.lastVanishedIndex = -1;
-        st.awaitingLoserDecision = null;
-        st.roundId += 1;
-      }
-
       function leaveRoomLocalOnly() {
         clearActiveSession();
         cleanupLocalTimers();
-        disconnectMqtt();
+        stopNetwork();
         activeRoom = null;
         closeModal('modal-loser-decision');
         closeModal('modal-leave');
@@ -2224,15 +2349,20 @@
               resetRoundFields(st, false);
             }
           } else {
-            const idx = st.spectators.findIndex((s) => s.id === myClientId);
+            const idx = st.spectators.findIndex((s) => s.id === myPlayerId);
             if (idx !== -1) st.spectators.splice(idx, 1);
           }
 
-          // Check if any human remains in the room
+          // Transfer host if needed
+          if (st.hostId === myPlayerId) {
+            if (st.players.X && !st.players.X.isBot) st.hostId = st.players.X.id;
+            else if (st.players.O && !st.players.O.isBot && st.players.O.id !== 'LOCAL_O') st.hostId = st.players.O.id;
+            else if (st.spectators.length > 0) st.hostId = st.spectators[0].id;
+          }
+
           const hasHumanX = !!(st.players.X && !st.players.X.isBot);
           const hasHumanO = !!(st.players.O && !st.players.O.isBot && st.players.O.id !== 'LOCAL_O');
-          const hasSpecs = st.spectators.length > 0;
-          if (!hasHumanX && !hasHumanO && !hasSpecs) {
+          if (!hasHumanX && !hasHumanO && st.spectators.length === 0) {
             st.closed = true;
           }
 
@@ -2241,7 +2371,6 @@
           publishRoomState(st);
         }
 
-        // Brief delay so MQTT publish flushes before disconnecting
         setTimeout(() => {
           leaveRoomLocalOnly();
           showToast('Left the room.', 'info');
@@ -2258,19 +2387,15 @@
         closeModal('modal-loser-decision');
 
         if (st.spectators.length > 0) {
-          // Move loser to end of spectator queue, promote spectators[0] into loser's seat
           const loserSym = dec.loserSymbol;
           const loserPlayer = st.players[loserSym];
           const nextChallenger = st.spectators.shift();
-
           if (loserPlayer && !loserPlayer.isBot && loserPlayer.id !== 'LOCAL_O') {
             st.spectators.push({ id: loserPlayer.id, name: loserPlayer.name });
           }
-
           st.players[loserSym] = { id: nextChallenger.id, name: nextChallenger.name, isBot: false, score: 0 };
           resetRoundFields(st, true);
         } else {
-          // No spectators waiting -> continue playing rematch with alternated starter
           resetRoundFields(st, true);
         }
 
@@ -2301,13 +2426,11 @@
         const st = activeRoom.state;
         if (st.winner || st.board[idx] !== null || st.awaitingLoserDecision) return;
 
-        // Tutorial Mode
         if (activeRoom.mode === 'tutorial') {
           handleTutorialCellClick(idx);
           return;
         }
 
-        // Enforce turn ownership in Online & Bot modes
         if (st.mode === 'online') {
           if (!st.players.X || !st.players.O) {
             showToast('Waiting for opponent to join!', 'info');
@@ -2359,9 +2482,9 @@
       // ================================================================
       function startTutorialMatch() {
         cleanupLocalTimers();
-        disconnectMqtt();
+        stopNetwork();
         const st = createInitialRoomState('TUTORIAL', 0, 'tutorial', 'easy');
-        activeRoom = { roomCode: null, brokerIdx: 0, mode: 'tutorial', isOnline: false, state: st, joinedAt: 0 };
+        activeRoom = { roomCode: null, brokerIdx: 0, mode: 'tutorial', isOnline: false, isHost: true, state: st, syncingSeat: false };
         tutState = { step: 0, waitingBot: false };
         showView('view-game');
         renderGame();
@@ -2453,7 +2576,7 @@
         const d = `M ${startX} ${startY} Q ${ctrlX} ${midY}, ${endX} ${endY}`;
 
         const path = $('arrow-path');
-        const color = activeArrowConfig.theme === 'o' ? '#ff2bd6' : '#00f5ff';
+        const color = activeArrowConfig.theme === 'o' ? '#ff2ad4' : '#00f5ff';
         path.setAttribute('d', d);
         path.setAttribute('stroke', color);
         path.setAttribute('marker-end', activeArrowConfig.theme === 'o' ? 'url(#arrowhead-o)' : 'url(#arrowhead-x)');
@@ -2496,13 +2619,12 @@
             specList.innerHTML = `<span class="spec-chip" style="color:var(--muted);">No spectators waiting</span>`;
           } else {
             specList.innerHTML = st.spectators.map((s, idx) => {
-              const cls = s.id === myClientId ? 'me' : (idx === 0 ? 'next-up' : '');
+              const cls = s.id === myPlayerId ? 'me' : (idx === 0 ? 'next-up' : '');
               return `<span class="spec-chip ${cls}">#${idx + 1} ${escapeHtml(s.name)}${idx === 0 ? ' (Next)' : ''}</span>`;
             }).join('');
           }
         }
 
-        // Tutorial header
         $('tut-header').classList.toggle('hidden', !isTut);
         if (isTut && tutState) {
           const stepNum = Math.min(tutState.step + 1, TUTORIAL_STEPS.length);
@@ -2513,7 +2635,6 @@
             : (TUTORIAL_STEPS[tutState.step]?.msg || 'Tutorial complete!');
         }
 
-        // HUD
         const nameX = st.players.X ? st.players.X.name : 'Waiting...';
         const nameO = st.players.O ? st.players.O.name : 'Waiting...';
         $('name-x').textContent = nameX;
@@ -2525,11 +2646,13 @@
 
         $('board-wrap').setAttribute('data-turn', st.winner || st.currentPlayer);
 
-        // Turn / Status Banner
         const tb = $('turn-banner');
-        if (st.awaitingLoserDecision) {
+        if (activeRoom.syncingSeat) {
+          tb.textContent = 'Syncing seat with host...';
+          tb.style.borderColor = 'var(--gold)';
+        } else if (st.awaitingLoserDecision) {
           const dec = st.awaitingLoserDecision;
-          tb.textContent = `🏆 ${dec.winnerName} Wins! Waiting for ${dec.loserName} to decide...`;
+          tb.textContent = `🏆 ${dec.winnerName} Wins! Waiting for ${dec.loserName}...`;
           tb.style.borderColor = dec.winnerSymbol === 'X' ? 'var(--cyan)' : 'var(--magenta)';
         } else if (st.winner) {
           const wName = st.winner === 'X' ? nameX : nameO;
@@ -2541,19 +2664,17 @@
         } else {
           const curName = st.currentPlayer === 'X' ? nameX : nameO;
           tb.textContent = `${curName}'s Turn (${st.currentPlayer})`;
-          tb.style.borderColor = st.currentPlayer === 'X' ? 'rgba(0,245,255,0.55)' : 'rgba(255,43,214,0.55)';
+          tb.style.borderColor = st.currentPlayer === 'X' ? 'rgba(0,245,255,0.55)' : 'rgba(255,42,212,0.55)';
         }
 
-        // Next Round button (only when Bot lost, since human loser uses Post-Loss Decision Modal)
         const showNextRound = !!(st.winner && !st.awaitingLoserDecision && !isTut);
         $('btn-next-round').classList.toggle('hidden', !showNextRound);
 
-        // Post-Loss Decision Modal visibility
         const dec = st.awaitingLoserDecision;
         const shouldShowLoserModal = !!(
           dec && (
-            (st.mode === 'online' && dec.loserId === myClientId) ||
-            (st.mode === 'bot' && dec.loserId === myClientId) ||
+            (st.mode === 'online' && dec.loserId === myPlayerId) ||
+            (st.mode === 'bot' && dec.loserId === myPlayerId) ||
             (st.mode === 'local')
           )
         );
@@ -2561,16 +2682,14 @@
           $('loser-modal-title').textContent = st.mode === 'local'
             ? `${dec.loserName} Lost! — ${dec.winnerName} Wins!`
             : `You Lost! — ${dec.winnerName} Wins!`;
-          $('loser-modal-sub').textContent = 'Choose whether to stay in this room or leave:';
           $('loser-modal-hint').textContent = st.spectators.length > 0
-            ? `Spectators waiting — staying moves you to the back of the queue (#${st.spectators.length + 1}).`
+            ? `Spectators waiting — staying moves you to #${st.spectators.length + 1} in queue.`
             : 'No spectators in queue — staying starts a rematch!';
           openModal('modal-loser-decision');
         } else {
           closeModal('modal-loser-decision');
         }
 
-        // Render 9 Cells
         const oldestX = (!st.winner && st.movesX.length === 3) ? st.movesX[0] : -1;
         const oldestO = (!st.winner && st.movesO.length === 3) ? st.movesO[0] : -1;
 
@@ -2579,23 +2698,14 @@
           const val = st.board[i];
           cell.className = 'cell';
 
-          if (val === 'X') {
-            cell.innerHTML = svgX();
-            cell.classList.add('occupied');
-          } else if (val === 'O') {
-            cell.innerHTML = svgO();
-            cell.classList.add('occupied');
-          } else {
-            cell.innerHTML = '';
-          }
+          if (val === 'X') { cell.innerHTML = svgX(); cell.classList.add('occupied'); }
+          else if (val === 'O') { cell.innerHTML = svgO(); cell.classList.add('occupied'); }
+          else { cell.innerHTML = ''; }
 
           if (st.winner) {
             cell.classList.add('locked');
-            if (st.winningLine && st.winningLine.includes(i)) {
-              cell.classList.add('win-cell');
-            } else {
-              cell.classList.add('dim-loser');
-            }
+            if (st.winningLine && st.winningLine.includes(i)) cell.classList.add('win-cell');
+            else cell.classList.add('dim-loser');
           } else {
             if (i === oldestX) {
               if (st.currentPlayer === 'X') {
@@ -2619,9 +2729,7 @@
             const svg = cell.querySelector('.piece-svg');
             if (svg) svg.classList.add('pop-in');
           }
-          if (i === st.lastVanishedIndex && !val) {
-            cell.classList.add('vanish-flash');
-          }
+          if (i === st.lastVanishedIndex && !val) cell.classList.add('vanish-flash');
 
           if (isTut && tutState && !tutState.waitingBot && !st.winner) {
             const stepObj = TUTORIAL_STEPS[tutState.step];
@@ -2634,7 +2742,7 @@
       }
 
       // ================================================================
-      // SHARE LINK & OFFLINE PACKAGE DOWNLOAD
+      // SHARE LINK & OFFLINE PACKAGE EXPORT
       // ================================================================
       async function shareRoomLink() {
         if (!activeRoom || !activeRoom.roomCode) return;
@@ -2642,30 +2750,28 @@
         const code = activeRoom.roomCode;
         const bIdx = activeRoom.brokerIdx || 0;
         const isHttp = /^https?:$/i.test(window.location.protocol);
-        const inviteUrl = isHttp
-          ? `${window.location.origin}${window.location.pathname}?room=${code}&b=${bIdx}`
-          : null;
 
-        const shareText = inviteUrl
-          ? `Join my Infinite Neon Tic-Tac-Toe room (${code})!`
-          : `Join my Infinite Neon Tic-Tac-Toe room! Enter Room Code: ${code}`;
+        if (!isHttp) {
+          copyText(code, `Code ${code} copied! (Clickable links work once hosted on GitHub Pages)`);
+          return;
+        }
+
+        const inviteUrl = `${window.location.origin}${window.location.pathname}?room=${code}&b=${bIdx}`;
+        const shareText = `Join my Infinite Neon Tic-Tac-Toe room (${code})!`;
 
         if (typeof navigator.share === 'function') {
           try {
-            const payload = inviteUrl
-              ? { title: 'Infinite Neon Tic-Tac-Toe', text: shareText, url: inviteUrl }
-              : { title: 'Infinite Neon Tic-Tac-Toe', text: shareText };
-            await navigator.share(payload);
+            await navigator.share({ title: 'Infinite Neon Tic-Tac-Toe', text: shareText, url: inviteUrl });
             return;
           } catch (err) {
             if (err && err.name === 'AbortError') return;
           }
         }
 
-        copyText(inviteUrl || shareText, inviteUrl ? 'Link Copied!' : `Code ${code} Copied!`);
+        copyText(inviteUrl, 'Link Copied!');
         const lbl = $('btn-share-link-label');
         if (lbl) {
-          lbl.textContent = inviteUrl ? 'Link Copied!' : 'Code Copied!';
+          lbl.textContent = 'Link Copied!';
           setTimeout(() => { if (lbl) lbl.textContent = 'Share Link'; }, 2000);
         }
       }
@@ -2673,10 +2779,6 @@
       function downloadOfflinePackage() {
         SFX.click();
         let html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-        // Safely strip MQTT script tag WITHOUT using literal closing script tag in JS!
-        const closeScriptTag = '<' + '/script>';
-        const mqttScriptRegex = new RegExp('<script[^>]*mqtt[^>]*>' + closeScriptTag, 'gi');
-        html = html.replace(mqttScriptRegex, '<!-- MQTT stripped for offline package -->');
         html = html.replace('const OFFLINE_LOCKED = false;', 'const OFFLINE_LOCKED = true;');
         const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
         const url = URL.createObjectURL(blob);
@@ -2691,7 +2793,7 @@
       }
 
       // ================================================================
-      // EVENT BINDINGS & BOOT
+      // EVENT BINDINGS & BOOTSTRAP
       // ================================================================
       function syncDifficultyUI() {
         document.querySelectorAll('.diff-btn').forEach((b) => {
@@ -2703,7 +2805,7 @@
         SFX.click();
         $('settings-nick').value = prefs.nickname;
         $('btn-options-leave-room').classList.toggle('hidden', !activeRoom);
-        updateLobbyConnUI();
+        updateLobbyUI();
         openModal('modal-options');
       }
 
@@ -2714,7 +2816,7 @@
         $('btn-sound').addEventListener('click', () => {
           prefs.sound = !prefs.sound;
           savePrefs();
-          updateLobbyConnUI();
+          updateLobbyUI();
           if (prefs.sound) SFX.click();
         });
 
@@ -2753,14 +2855,12 @@
           if (v) prefs.nickname = v;
           prefs.onboarded = true;
           savePrefs();
+          showView('view-lobby');
           if (pendingInvite) {
             const inv = pendingInvite;
             pendingInvite = null;
             updateInviteUI();
-            showView('view-lobby');
-            joinRoomByCode(inv.code, inv.brokerIdx);
-          } else {
-            showView('view-lobby');
+            joinOnlineRoom(inv);
           }
         });
 
@@ -2775,7 +2875,7 @@
             const inv = pendingInvite;
             pendingInvite = null;
             updateInviteUI();
-            joinRoomByCode(inv.code, inv.brokerIdx);
+            joinOnlineRoom(inv);
           }
         });
 
@@ -2787,7 +2887,7 @@
             const inv = pendingInvite;
             pendingInvite = null;
             updateInviteUI();
-            joinRoomByCode(inv.code, inv.brokerIdx);
+            joinOnlineRoom(inv);
           }
         });
 
@@ -2799,8 +2899,9 @@
 
         // Lobby
         $('btn-create-online').addEventListener('click', () => { SFX.click(); createRoom('online'); });
-        $('btn-join-online').addEventListener('click', () => joinRoomByCode());
-        $('input-join-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') joinRoomByCode(); });
+        $('btn-join-online').addEventListener('click', () => joinOnlineRoom());
+        $('input-join-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') joinOnlineRoom(); });
+        $('btn-cancel-join').addEventListener('click', () => { if (joinCancelFn) joinCancelFn(); });
         $('btn-play-bot').addEventListener('click', () => { SFX.click(); createRoom('bot'); });
         $('btn-play-local').addEventListener('click', () => { SFX.click(); createRoom('local'); });
 
@@ -2813,7 +2914,7 @@
           });
         });
 
-        // Game Room Controls
+        // Game Controls
         $('btn-copy-code').addEventListener('click', () => {
           if (activeRoom && activeRoom.roomCode) {
             SFX.click();
@@ -2822,28 +2923,17 @@
         });
         $('btn-share-link').addEventListener('click', shareRoomLink);
         $('btn-next-round').addEventListener('click', startNextRoundWhenBotLost);
+        $('btn-confirm-leave').addEventListener('click', () => { SFX.click(); executeExplicitLeaveRoom(); });
 
-        $('btn-leave-match').addEventListener('click', () => {
-          SFX.click();
-          openModal('modal-leave');
-        });
-        $('btn-confirm-leave').addEventListener('click', () => {
-          SFX.click();
-          executeExplicitLeaveRoom();
-        });
-
-        // Post-Loss Decision Modal (2 buttons)
+        // Post-Loss Decision Modal
         $('btn-loser-stay').addEventListener('click', handleLoserStayAsSpectator);
-        $('btn-loser-leave').addEventListener('click', () => {
-          SFX.click();
-          executeExplicitLeaveRoom();
-        });
+        $('btn-loser-leave').addEventListener('click', () => { SFX.click(); executeExplicitLeaveRoom(); });
 
         // Settings
         $('btn-toggle-sound-setting').addEventListener('click', () => {
           prefs.sound = !prefs.sound;
           savePrefs();
-          updateLobbyConnUI();
+          updateLobbyUI();
           if (prefs.sound) SFX.click();
         });
         $('btn-toggle-offline').addEventListener('click', () => {
@@ -2851,7 +2941,7 @@
           SFX.click();
           prefs.offlineMode = !prefs.offlineMode;
           savePrefs();
-          updateLobbyConnUI();
+          updateLobbyUI();
         });
         $('btn-download-offline').addEventListener('click', downloadOfflinePackage);
         $('btn-save-settings').addEventListener('click', () => {
@@ -2864,37 +2954,49 @@
         });
       }
 
-      // Boot Sequence
-      buildBoardDOM();
-      syncDifficultyUI();
-      bindEvents();
-      updateInviteUI();
-      updateLobbyConnUI();
+      async function boot() {
+        buildBoardDOM();
+        syncDifficultyUI();
+        bindEvents();
+        updateInviteUI();
+        updateLobbyUI();
 
-      ensureMqttLoaded().then(updateLobbyConnUI);
-
-      const savedSession = loadSavedSession();
-
-      if (!prefs.onboarded) {
-        showView('view-onboarding');
-      } else if (pendingInvite) {
-        // Explicit invite link takes priority unless it's the exact same saved room
-        if (savedSession && savedSession.roomCode === pendingInvite.code) {
-          pendingInvite = null;
-          restoreSavedSession(savedSession);
-        } else {
-          const inv = pendingInvite;
-          pendingInvite = null;
-          updateInviteUI();
-          showView('view-lobby');
-          joinRoomByCode(inv.code, inv.brokerIdx);
+        const saved = loadSavedSession();
+        let canReuseSaved = false;
+        if (saved && saved.playerId) {
+          const inOtherTab = await checkIfPlayerIdActiveInOtherTab(saved.playerId);
+          canReuseSaved = !inOtherTab;
         }
-      } else if (savedSession) {
-        // Persist across refreshes & browser restarts!
-        restoreSavedSession(savedSession);
-      } else {
-        showView('view-lobby');
+
+        if (canReuseSaved && (!pendingInvite || pendingInvite.code === saved.roomCode)) {
+          myPlayerId = saved.playerId;
+        } else {
+          myPlayerId = generatePlayerId();
+        }
+        startTabHeartbeat();
+
+        if (!prefs.onboarded) {
+          showView('view-onboarding');
+        } else if (pendingInvite) {
+          if (canReuseSaved && saved.roomCode === pendingInvite.code) {
+            pendingInvite = null;
+            clearInviteFromUrl();
+            restoreSavedRoom(saved);
+          } else {
+            const inv = pendingInvite;
+            pendingInvite = null;
+            updateInviteUI();
+            showView('view-lobby');
+            joinOnlineRoom(inv);
+          }
+        } else if (canReuseSaved) {
+          restoreSavedRoom(saved);
+        } else {
+          showView('view-lobby');
+        }
       }
+
+      boot();
     })();
   </script>
 </body>
