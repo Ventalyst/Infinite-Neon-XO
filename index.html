@@ -6,10 +6,10 @@
   <title>Infinite Neon XO</title>
   <style>
     :root {
-      --bg: #05070e;
-      --surface: #0d1020;
-      --surface-2: #151a30;
-      --border: #242d4a;
+      --bg: #06070d;
+      --surface: #0f1220;
+      --surface-2: #171c30;
+      --border: #252e4d;
       --text: #f2f5ff;
       --muted: #8b96ba;
       --cyan: #00ffff;
@@ -49,8 +49,8 @@
 
     /* Brand Neon Styling (Always Untranslated "Infinite Neon XO") */
     .c-base { color: #ffffff; text-shadow: 0 0 10px rgba(255, 255, 255, 0.25); }
-    .c-x { color: var(--cyan); text-shadow: 0 0 10px rgba(0, 255, 255, 0.8), 0 0 20px rgba(0, 255, 255, 0.45); }
-    .c-o { color: var(--magenta); text-shadow: 0 0 10px rgba(255, 0, 255, 0.8), 0 0 20px rgba(255, 0, 255, 0.45); }
+    .c-x { color: var(--cyan); text-shadow: 0 0 10px rgba(0, 255, 255, 0.85), 0 0 20px rgba(0, 255, 255, 0.45); }
+    .c-o { color: var(--magenta); text-shadow: 0 0 10px rgba(255, 0, 255, 0.85), 0 0 20px rgba(255, 0, 255, 0.45); }
     .brand-inline { font-weight: 900; letter-spacing: 0.02em; white-space: nowrap; }
 
     /* Top Navigation Bar */
@@ -70,7 +70,7 @@
       gap: 5px;
       font-family: var(--font-sans);
       font-weight: 900;
-      font-size: 1.06rem;
+      font-size: 1.08rem;
       letter-spacing: 0.04em;
       background: transparent;
       border: 1px solid transparent;
@@ -224,7 +224,7 @@
       box-shadow: 0 0 18px rgba(0, 255, 255, 0.14);
     }
 
-    h1 { font-size: 1.4rem; line-height: 1.28; font-weight: 900; margin-bottom: 8px; }
+    h1 { font-size: 1.38rem; line-height: 1.28; font-weight: 900; margin-bottom: 8px; }
     h2 { font-size: 1.06rem; font-weight: 800; margin-bottom: 8px; }
     p.sub { color: var(--muted); font-size: 0.87rem; line-height: 1.48; margin-bottom: 12px; }
 
@@ -265,6 +265,24 @@
       font-weight: 800;
       letter-spacing: 0.12em;
       text-align: center;
+    }
+
+    .inline-error {
+      margin-top: 7px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(255, 59, 92, 0.14);
+      border: 1px solid rgba(255, 59, 92, 0.55);
+      color: #ffd6de;
+      font-size: 0.8rem;
+      font-weight: 700;
+      line-height: 1.38;
+    }
+
+    .nick-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     .btn {
@@ -837,8 +855,8 @@
 
     /* Strict Fixed-Size Responsive 3x3 Board */
     .board-wrap {
-      width: min(92vw, 380px);
-      padding: 12px;
+      width: min(92vw, 376px);
+      padding: 14px;
       border-radius: 20px;
       background: #090c17;
       border: 2px solid var(--border);
@@ -904,7 +922,7 @@
       100% { transform: scale(1); opacity: 1; }
     }
 
-    /* Oldest piece dimming & pulse */
+    /* Oldest piece dimming & pulse (opacity + scale only, no blur repaint) */
     .cell.fading-active-x { border: 2px dashed rgba(0, 255, 255, 0.9); box-shadow: inset 0 0 14px rgba(0, 255, 255, 0.18); }
     .cell.fading-active-o { border: 2px dashed rgba(255, 0, 255, 0.9); box-shadow: inset 0 0 14px rgba(255, 0, 255, 0.18); }
     .cell.fading-active-x .piece-svg,
@@ -1023,6 +1041,7 @@
       padding: 16px;
       z-index: 100;
     }
+    .modal-backdrop.z-top { z-index: 150; }
     .modal {
       width: 100%;
       max-width: 430px;
@@ -1128,6 +1147,7 @@
         <div style="margin-bottom: 14px;">
           <label class="field-label" for="onboard-nick" data-i18n="yourNickname">Your Nickname</label>
           <input id="onboard-nick" class="input" type="text" maxlength="16" value="" placeholder="Player482" />
+          <div id="onboard-nick-err" class="inline-error hidden"></div>
         </div>
 
         <div class="stack">
@@ -1164,7 +1184,7 @@
       </div>
 
       <!-- Unified Online Multiplayer Card -->
-      <div class="card">
+      <div class="card" id="lobby-online-card">
         <div class="row" style="justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap;">
           <h2 style="margin-bottom: 0;" data-i18n="onlineTitle">Play Online with Friends</h2>
           <span id="lobby-conn-pill" class="status-pill live"><span class="status-dot"></span><span id="lobby-conn-text">Online Ready</span></span>
@@ -1269,7 +1289,7 @@
         </div>
       </div>
 
-      <!-- Online Chess Clock Ready Phase Banner -->
+      <!-- ACTION SLOT 1: Online Chess Clock Ready Phase Banner -->
       <div id="ready-panel" class="ready-panel hidden">
         <div class="ready-top">
           <span class="ready-title" data-i18n="readyTitle">⏱ Chess Clock Match Ready Check</span>
@@ -1288,7 +1308,7 @@
         <button id="btn-ready-now" class="btn btn-success btn-full hidden" type="button">READY</button>
       </div>
 
-      <!-- Room Mode Vote Panel (Same Slot as Ready Panel) -->
+      <!-- ACTION SLOT 2: Room Mode Vote Panel -->
       <div id="vote-panel" class="vote-panel hidden">
         <div class="ready-top">
           <span id="vote-title" class="ready-title">⏱ Mode Change Vote</span>
@@ -1303,7 +1323,7 @@
         </div>
       </div>
 
-      <!-- Timeout Restart Panel (Same Slot as Ready Panel, for 0-Spectator Timeout Recovery) -->
+      <!-- ACTION SLOT 3: Timeout Restart Panel (0-Spectator Timeout Recovery) -->
       <div id="restart-panel" class="restart-panel hidden">
         <div id="restart-panel-title" class="restart-panel-title">⏱ Time Out — Reset Clocks &amp; Restart</div>
         <button id="btn-timeout-restart" class="btn btn-cyan btn-full" type="button" data-i18n="btnRestartMatch">🔄 Restart Match</button>
@@ -1415,7 +1435,7 @@
       <div class="rule-item" style="border-color: rgba(255, 0, 255, 0.45);" data-i18n-html="tutTwist">
         <strong>The Infinite Twist:</strong> You can only hold <strong>3 pieces</strong> on the board at once. When you place your 4th piece, your <strong>oldest (dimmed)</strong> piece vanishes!
       </div>
-      <button id="btn-tut-begin" class="btn btn-cyan btn-full" type="button" style="margin-top: 8px;" data-i18n="btnTutBegin">Begin Guided Match</button>
+      <button id="btn-tut-begin" class="btn btn-cyan btn-full" type="button" style="margin-top: 8px;" data-i18n="btnTutBegin">Start Tutorial</button>
     </div>
   </div>
 
@@ -1497,7 +1517,11 @@
 
       <div style="margin-bottom: 12px;">
         <label class="field-label" for="settings-nick" data-i18n="nicknameLabel">Nickname</label>
-        <input id="settings-nick" class="input" type="text" maxlength="16" />
+        <div class="nick-row">
+          <input id="settings-nick" class="input" type="text" maxlength="16" style="flex:1;" />
+          <button id="btn-save-nick" class="btn btn-cyan btn-sm" type="button" data-i18n="btnSaveNick">Save</button>
+        </div>
+        <div id="settings-nick-err" class="inline-error hidden"></div>
       </div>
 
       <!-- Language Selector -->
@@ -1549,9 +1573,9 @@
       </div>
       <div class="stack" style="margin-top: 14px;">
         <button id="btn-options-help" class="btn btn-full" type="button" data-i18n="btnInstructions">Instructions (?)</button>
-        <button id="btn-download-offline" class="btn btn-magenta btn-full" type="button" data-i18n="btnDownloadOffline">Download Offline HTML</button>
+        <button id="btn-download-offline" class="btn btn-magenta btn-full" type="button" data-i18n="btnDownloadOffline">Download Offline Version</button>
         <button id="btn-options-leave-room" class="btn btn-danger btn-full hidden" type="button" data-i18n="btnLeaveRoom">Leave Room</button>
-        <button id="btn-save-settings" class="btn btn-cyan btn-full" type="button" data-i18n="btnSaveClose">Save &amp; Close</button>
+        <button id="btn-close-options" class="btn btn-full" data-close="modal-options" type="button" data-i18n="btnClose">Close</button>
       </div>
     </div>
   </div>
@@ -1601,6 +1625,24 @@
     </div>
   </div>
 
+  <!-- MODAL: NON-DISMISSIBLE CHANGE USERNAME REQUIRED (RETURN-ONLINE / CONFLICT) -->
+  <div id="modal-force-rename" class="modal-backdrop z-top hidden">
+    <div class="modal">
+      <div class="hero-badge" style="color:var(--danger); border-color:rgba(255,59,92,0.55); background:rgba(255,59,92,0.14); margin-bottom:8px;" data-i18n="forceRenameBadge">Username Conflict</div>
+      <h2 data-i18n="forceRenameTitle">Change Username Required</h2>
+      <p class="sub" data-i18n="forceRenameDesc">This username has already been used. Please change to another username.</p>
+      <div style="margin-bottom: 12px;">
+        <label class="field-label" for="force-nick-input" data-i18n="yourNickname">Your Nickname</label>
+        <div class="nick-row">
+          <input id="force-nick-input" class="input" type="text" maxlength="16" style="flex:1;" />
+          <button id="btn-force-rand-nick" class="icon-btn" type="button" title="Random username" aria-label="Random username">🎲</button>
+        </div>
+        <div id="force-nick-err" class="inline-error hidden"></div>
+      </div>
+      <button id="btn-force-confirm-nick" class="btn btn-cyan btn-full" type="button" data-i18n="btnConfirmNick">Confirm Username</button>
+    </div>
+  </div>
+
   <!-- Toast Notifications -->
   <div id="toast-wrap" class="toast-wrap" aria-live="polite"></div>
 
@@ -1612,7 +1654,7 @@
       const OFFLINE_LOCKED = false;
 
       // ================================================================
-      // SAFE STORAGE & SAFE DOM HELPERS (PREVENTS SANDBOX IFRAME CRASHES)
+      // SAFE STORAGE & SAFE DOM HELPERS (CRASH-PROOF IN SANDBOXES)
       // ================================================================
       const memStore = {};
       const SafeStore = {
@@ -1738,7 +1780,7 @@
           diagVert: 'Vertical',
           diagDiag: 'Diagonal',
           tutTwist: '<strong>The Infinite Twist:</strong> You can only hold <strong>3 pieces</strong> on the board at once. When you place your 4th piece, your <strong>oldest (dimmed)</strong> piece vanishes!',
-          btnTutBegin: 'Begin Guided Match',
+          btnTutBegin: 'Start Tutorial',
           tutDoneBadge: 'Tutorial Mastered!',
           tutDoneTitle: 'Victory! 3-in-a-Row!',
           tutDoneDesc: "You cycled your pieces, watched both sides' oldest pieces vanish, and claimed the diagonal win. You're ready for Infinite Neon XO!",
@@ -1761,6 +1803,15 @@
           btnClose: 'Close',
           optTitle: 'Options & Settings',
           nicknameLabel: 'Nickname',
+          btnSaveNick: 'Save',
+          nickChecking: 'Checking...',
+          nickSaved: 'Username updated to {name}!',
+          nickEmptyErr: 'Please enter a valid username.',
+          nameTakenErr: 'This username has already been used. Please change to another username.',
+          forceRenameBadge: 'Username Conflict',
+          forceRenameTitle: 'Change Username Required',
+          forceRenameDesc: 'This username has already been used. Please change to another username.',
+          btnConfirmNick: 'Confirm Username',
           langLabel: 'Language / 語言 / 言語',
           optTcLabel: 'Time Control (Applies Next Round)',
           soundTitle: 'Sound Effects',
@@ -1768,18 +1819,17 @@
           offlineModeTitle: 'Offline Mode',
           offlineModeDesc: 'Play Infinite Neon XO offline (disables online rooms & spectators)',
           btnInstructions: 'Instructions (?)',
-          btnDownloadOffline: 'Download Offline HTML',
+          btnDownloadOffline: 'Download Offline Version',
           btnLeaveRoom: 'Leave Room',
-          btnSaveClose: 'Save & Close',
           leaveConfirmTitle: 'Are you sure you want to leave?',
           leaveConfirmDesc: 'You will leave this match and return to the lobby.',
           btnLeave: 'Leave',
           onLabel: 'ON',
           offLabel: 'OFF',
-          // Tutorial steps (6 X moves, 5 O moves -> diagonal 0-4-8 win)
+          // Tutorial steps (Verified 6 X moves, 5 O moves -> diagonal 0-4-8 win)
           tutS1: 'Place your 1st X on the glowing top-right square.',
           tutS2: 'Bot placed O. Now place your 2nd X on the bottom-left square.',
-          tutS3: 'Place your 3rd X on the middle-right square. Watch what happens once you have 3 pieces!',
+          tutS3: 'Place your 3rd X on the bottom-middle square. Watch what happens once you have 3 pieces!',
           tutS4: 'You have 3 X pieces! Place your 4th X on the top-left square — your oldest X (top-right) will vanish.',
           tutS4CallTitle: 'YOUR OLDEST X IS FADING!',
           tutS4CallBody: 'This dimmed X is 1 step from vanishing. Placing your 4th X will remove it from the board!',
@@ -1792,7 +1842,7 @@
           tutO5CallBody: "Watch the Bot's middle-left O disappear as it cycles its 3 pieces...",
           tutS6: 'Final move! Place your 6th X on the bottom-right square to complete the diagonal and WIN!',
           tutS6CallTitle: 'PLAN AHEAD & WIN!',
-          tutS6CallBody: 'Your middle-right X will vanish, leaving your 3 remaining X pieces in a winning diagonal!',
+          tutS6CallBody: 'Your bottom-middle X will vanish, leaving your 3 remaining X pieces in a winning diagonal!',
           toastCodeCopied: 'Room code {code} copied!',
           toastLinkCopied: 'Invite link copied!',
           toastOfflineDownloaded: 'Downloaded Infinite-Neon-XO-Offline.html!',
@@ -1802,7 +1852,6 @@
           toastNotFound: 'Room {code} not found or unreachable.',
           toastHostLeft: 'Host closed the room.',
           toastLeftRoom: 'Returned to lobby.',
-          toastSettingsSaved: 'Settings saved!',
           toastReconnected: 'Reconnected to Room {code}!',
           shareText: 'Join my Infinite Neon XO room ({code})!'
         },
@@ -1924,6 +1973,15 @@
           btnClose: '關閉',
           optTitle: '選項與設定',
           nicknameLabel: '暱稱',
+          btnSaveNick: '儲存',
+          nickChecking: '檢查中...',
+          nickSaved: '用戶名稱已更新為 {name}！',
+          nickEmptyErr: '請輸入有效的用戶名稱。',
+          nameTakenErr: '此用戶名稱已被使用，請更換其他用戶名稱。',
+          forceRenameBadge: '名稱重複',
+          forceRenameTitle: '請更換用戶名稱',
+          forceRenameDesc: '此用戶名稱已被使用，請更換其他用戶名稱。',
+          btnConfirmNick: '確認新名稱',
           langLabel: 'Language / 語言 / 言語',
           optTcLabel: '計時模式（下一局生效）',
           soundTitle: '遊戲音效',
@@ -1931,9 +1989,8 @@
           offlineModeTitle: '離線模式',
           offlineModeDesc: '離線遊玩無限霓虹井字棋 (Infinite Neon XO)（停用線上房間與觀戰）',
           btnInstructions: '玩法說明 (?)',
-          btnDownloadOffline: '下載離線單檔 HTML',
+          btnDownloadOffline: '下載離線版本 HTML',
           btnLeaveRoom: '離開房間',
-          btnSaveClose: '儲存並關閉',
           leaveConfirmTitle: '確定要離開嗎？',
           leaveConfirmDesc: '你將離開目前的對局並返回主大廳。',
           btnLeave: '確定離開',
@@ -1941,7 +1998,7 @@
           offLabel: '關閉',
           tutS1: '請在發光的右上角格子放下你的第 1 顆 X。',
           tutS2: '機器人下了 O。現在請在左下角放下你的第 2 顆 X。',
-          tutS3: '請在右中格放下你的第 3 顆 X。注意看集滿 3 顆後會發生什麼事！',
+          tutS3: '請在下中格放下你的第 3 顆 X。注意看集滿 3 顆後會發生什麼事！',
           tutS4: '你已經有 3 顆 X 了！請在左上角放下第 4 顆 X——最早那顆 X（右上角）將會消失。',
           tutS4CallTitle: '你最早的 X 即將消失！',
           tutS4CallBody: '這顆變暗的 X 再一步就會消失。當你放下第 4 顆 X 時，它會從棋盤移除！',
@@ -1954,7 +2011,7 @@
           tutO5CallBody: '觀察機器人左中格的 O 在它下新棋時如何消失...',
           tutS6: '最後一步！在右下角放下第 6 顆 X，連成對角線拿下勝利！',
           tutS6CallTitle: '預判位置並獲勝！',
-          tutS6CallBody: '右中格的 X 會消失，剩下的 3 顆 X 將剛好連成斜線獲勝！',
+          tutS6CallBody: '下中格的 X 會消失，剩下的 3 顆 X 將剛好連成斜線獲勝！',
           toastCodeCopied: '已複製房號 {code}！',
           toastLinkCopied: '已複製邀請連結！',
           toastOfflineDownloaded: '已下載 Infinite-Neon-XO-Offline.html！',
@@ -1964,7 +2021,6 @@
           toastNotFound: '找不到房間 {code} 或無法連線。',
           toastHostLeft: '房主已關閉房間。',
           toastLeftRoom: '已返回大廳。',
-          toastSettingsSaved: '設定已儲存！',
           toastReconnected: '已重新連線至房間 {code}！',
           shareText: '快來加入我的無限霓虹井字棋 (Infinite Neon XO) 房間 ({code})！'
         },
@@ -2086,6 +2142,15 @@
           btnClose: '閉じる',
           optTitle: 'オプション・設定',
           nicknameLabel: 'ニックネーム',
+          btnSaveNick: '保存',
+          nickChecking: '確認中...',
+          nickSaved: 'ユーザー名を {name} に変更しました！',
+          nickEmptyErr: '有効なユーザー名を入力してください。',
+          nameTakenErr: 'このユーザー名は既に使用されています。別のユーザー名に変更してください。',
+          forceRenameBadge: 'ユーザー名重複',
+          forceRenameTitle: 'ユーザー名の変更が必要です',
+          forceRenameDesc: 'このユーザー名は既に使用されています。別のユーザー名に変更してください。',
+          btnConfirmNick: 'ユーザー名を確定',
           langLabel: 'Language / 語言 / 言語',
           optTcLabel: 'タイマー設定（次ラウンドから適用）',
           soundTitle: '効果音',
@@ -2095,7 +2160,6 @@
           btnInstructions: '遊び方 (?)',
           btnDownloadOffline: 'オフライン用HTMLをダウンロード',
           btnLeaveRoom: 'ルームを退出',
-          btnSaveClose: '保存して閉じる',
           leaveConfirmTitle: '本当に退出しますか？',
           leaveConfirmDesc: '現在の対局を離れてロビーに戻ります。',
           btnLeave: '退出する',
@@ -2103,7 +2167,7 @@
           offLabel: 'OFF',
           tutS1: '光っている右上のマスに1個目の X を置いてください。',
           tutS2: 'AIが O を置きました。次は左下のマスに2個目の X を置いてください。',
-          tutS3: '右中央のマスに3個目の X を置いてください。3個揃った後の変化に注目！',
+          tutS3: '下中央のマスに3個目の X を置いてください。3個揃った後の変化に注目！',
           tutS4: 'X が3個になりました！左上に4個目の X を置くと、一番古い右上の X が消えます。',
           tutS4CallTitle: '一番古い X が消えそうです！',
           tutS4CallBody: 'この暗い X はあと1手で消去されます。4個目の X を置くと盤から消えます！',
@@ -2116,7 +2180,7 @@
           tutO5CallBody: 'AIが新しいコマを置くと左中央の O が消える様子を確認しましょう...',
           tutS6: '最後の一手！右下に6個目の X を置いて斜め一列で勝利しましょう！',
           tutS6CallTitle: '先読みして勝利！',
-          tutS6CallBody: '右中央の X が消え、残る3つの X が斜め一列に揃って勝利します！',
+          tutS6CallBody: '下中央の X が消え、残る3つの X が斜め一列に揃って勝利します！',
           toastCodeCopied: 'ルームコード {code} をコピーしました！',
           toastLinkCopied: '招待リンクをコピーしました！',
           toastOfflineDownloaded: 'Infinite-Neon-XO-Offline.html を保存しました！',
@@ -2126,7 +2190,6 @@
           toastNotFound: 'ルーム {code} が見つからないか接続できません。',
           toastHostLeft: 'ホストがルームを閉じました。',
           toastLeftRoom: 'ロビーに戻りました。',
-          toastSettingsSaved: '設定を保存しました！',
           toastReconnected: 'ルーム {code} に再接続しました！',
           shareText: '無限ネオン○×ゲーム (Infinite Neon XO) のルーム ({code}) に参加してね！'
         }
@@ -2144,12 +2207,15 @@
       const READY_TIMEOUT_MS = 10000;
       const VOTE_TIMEOUT_MS = 20000;
       const PRESENCE_TIMEOUT_MS = 22000;
-      const TOPIC_PREFIX = 'infneonxo_v7/';
+      const NAME_STALE_MS = 35000;
+      const TOPIC_PREFIX = 'infneonxo_v8/';
+      const NAME_TOPIC_PREFIX = 'infneonxo/v1/names/';
+      const WHOIS_TOPIC_PREFIX = 'infneonxo/v1/whois/';
 
       const BROKERS = [
-        { name: 'EMQX 8084',   url: 'wss://broker.emqx.io:8084/mqtt' },
-        { name: 'HiveMQ 8884', url: 'wss://broker.hivemq.com:8884/mqtt' },
-        { name: 'Eclipse 443', url: 'wss://mqtt.eclipseprojects.io:443/mqtt' }
+        { name: 'EMQX',      url: 'wss://broker.emqx.io:8084/mqtt' },
+        { name: 'HiveMQ',    url: 'wss://broker.hivemq.com:8884/mqtt' },
+        { name: 'Mosquitto', url: 'wss://test.mosquitto.org:8081/mqtt' }
       ];
 
       const randCode = () => {
@@ -2159,6 +2225,7 @@
         return out;
       };
       const randDefaultNick = () => 'Player' + (100 + Math.floor(Math.random() * 900));
+      const normName = (s) => String(s || '').trim().toLowerCase();
 
       function formatClock(ms) {
         if (ms == null || ms < 0) ms = 0;
@@ -2195,9 +2262,9 @@
       // ================================================================
       // PERSISTENT PREFS & CLIENT ID
       // ================================================================
-      const STORAGE_PREFS = 'neon_xo_prefs_v7';
+      const STORAGE_PREFS = 'neon_xo_prefs_v8';
       const STORAGE_CLIENT = 'neon_xo_client_id';
-      const STORAGE_SESSION = 'neon_xo_session_v7';
+      const STORAGE_SESSION = 'neon_xo_session_v8';
 
       function getStableClientId() {
         let id = SafeStore.get(STORAGE_CLIENT);
@@ -2322,6 +2389,7 @@
           placeO: () => { tone(430, 0.09, 'sine', 0.09); tone(640, 0.09, 'triangle', 0.05, 0.04); },
           vanish: () => { tone(320, 0.14, 'sawtooth', 0.04); tone(190, 0.16, 'sine', 0.05, 0.05); },
           tick: () => tone(920, 0.045, 'square', 0.035),
+          error: () => { tone(240, 0.14, 'sawtooth', 0.06); tone(180, 0.18, 'sawtooth', 0.05, 0.08); },
           win: () => {
             tone(523.25, 0.14, 'triangle', 0.09, 0);
             tone(659.25, 0.14, 'triangle', 0.09, 0.1);
@@ -2341,7 +2409,7 @@
         el.className = `toast ${type}`;
         el.textContent = msg;
         wrap.appendChild(el);
-        setTimeout(() => { el.remove(); }, 3000);
+        setTimeout(() => { el.remove(); }, 3200);
       }
 
       function openModal(id) {
@@ -2379,12 +2447,13 @@
       }
 
       // ================================================================
-      // ZERO-DEPENDENCY NATIVE WEBSOCKET MiniMQTT (MQTT 3.1.1)
+      // ZERO-DEPENDENCY NATIVE WEBSOCKET MiniMQTT (MQTT 3.1.1 + LWT)
       // ================================================================
       class MiniMQTT {
-        constructor(url, cid) {
+        constructor(url, cid, will = null) {
           this.url = url;
           this.cid = cid;
+          this.will = will; // { topic, message, retain }
           this.ws = null;
           this.buf = new Uint8Array(0);
           this.pktId = 1;
@@ -2416,7 +2485,7 @@
               this._drain((connOk) => {
                 if (connOk && !settled) {
                   settled = true;
-                  this.pingTimer = setInterval(() => this._sendPing(), 25000);
+                  this.pingTimer = setInterval(() => this._sendPing(), 10000);
                   if (this.onConnect) this.onConnect();
                   resolve(this);
                 } else if (!connOk && !settled) {
@@ -2436,7 +2505,7 @@
           });
         }
         _encStr(s) {
-          const b = new TextEncoder().encode(s);
+          const b = new TextEncoder().encode(String(s));
           const out = new Uint8Array(2 + b.length);
           out[0] = (b.length >> 8) & 0xff;
           out[1] = b.length & 0xff;
@@ -2465,14 +2534,24 @@
         _sendConnect() {
           const proto = this._encStr('MQTT');
           const cidB = this._encStr(this.cid);
-          const payload = new Uint8Array(proto.length + 4 + cidB.length);
+          const hasWill = Boolean(this.will && this.will.topic);
+          const willTopicB = hasWill ? this._encStr(this.will.topic) : new Uint8Array(0);
+          const willMsgB = hasWill ? this._encStr(this.will.message || '') : new Uint8Array(0);
+          const flags = hasWill ? (0x02 | 0x04 | (this.will.retain ? 0x20 : 0)) : 0x02; // 0x26 when retained LWT
+          const keepalive = 15;
+
+          const payload = new Uint8Array(proto.length + 4 + cidB.length + willTopicB.length + willMsgB.length);
           let o = 0;
           payload.set(proto, o); o += proto.length;
-          payload[o++] = 4;
-          payload[o++] = 2;
-          payload[o++] = 0;
-          payload[o++] = 60;
-          payload.set(cidB, o);
+          payload[o++] = 4; // MQTT 3.1.1
+          payload[o++] = flags;
+          payload[o++] = (keepalive >> 8) & 0xff;
+          payload[o++] = keepalive & 0xff;
+          payload.set(cidB, o); o += cidB.length;
+          if (hasWill) {
+            payload.set(willTopicB, o); o += willTopicB.length;
+            payload.set(willMsgB, o);
+          }
           this._sendPacket(0x10, payload);
         }
         _sendPing() { this._sendPacket(0xc0, new Uint8Array(0)); }
@@ -2488,11 +2567,15 @@
         }
         publish(topic, msgStr, retain = false) {
           const tB = this._encStr(topic);
-          const mB = new TextEncoder().encode(msgStr);
+          const mB = new TextEncoder().encode(String(msgStr));
           const payload = new Uint8Array(tB.length + mB.length);
           payload.set(tB, 0);
           payload.set(mB, tB.length);
           this._sendPacket(0x30 | (retain ? 1 : 0), payload);
+        }
+        disconnect() {
+          this._sendPacket(0xe0, new Uint8Array(0));
+          this.close();
         }
         close() {
           this.closed = true;
@@ -2532,13 +2615,200 @@
       }
 
       // ================================================================
+      // GLOBAL CASE-INSENSITIVE ONLINE USERNAME REGISTRY (LWT + WHOIS)
+      // ================================================================
+      const NameRegistry = (() => {
+        let regClient = null;
+        let claimedNorm = null;
+        let hb = null;
+        let brokerUrl = BROKERS[0].url;
+
+        function nameTopic(norm) { return NAME_TOPIC_PREFIX + encodeURIComponent(norm); }
+        function whoisTopic(norm) { return WHOIS_TOPIC_PREFIX + encodeURIComponent(norm); }
+
+        function isOffline() {
+          return OFFLINE_LOCKED || prefs.offlineMode || (typeof navigator !== 'undefined' && navigator.onLine === false);
+        }
+
+        async function connectRegClient(will = null) {
+          for (const b of BROKERS) {
+            const cid = 'nxo_nm_' + Math.random().toString(36).slice(2, 10);
+            const c = new MiniMQTT(b.url, cid, will);
+            try {
+              await Promise.race([
+                c.connect(),
+                new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3500))
+              ]);
+              brokerUrl = b.url;
+              return c;
+            } catch (_) {
+              c.close();
+            }
+          }
+          return null;
+        }
+
+        function releaseCurrent() {
+          clearInterval(hb);
+          hb = null;
+          if (regClient && claimedNorm) {
+            try { regClient.publish(nameTopic(claimedNorm), '', true); } catch (_) {}
+          }
+          if (regClient) {
+            const c = regClient;
+            regClient = null;
+            setTimeout(() => c.disconnect(), 80);
+          }
+          claimedNorm = null;
+        }
+
+        // Check if another ONLINE player currently holds `rawName` (case-insensitive)
+        async function isTakenByOtherOnline(rawName) {
+          const norm = normName(rawName);
+          if (!norm || isOffline()) return false;
+
+          // Also check active room members immediately
+          if (activeMatch && activeMatch.isOnlineRoom && activeMatch.room) {
+            const r = activeMatch.room;
+            const others = [r.playerX, r.playerO, ...(r.spectators || [])].filter((p) => p && p.uid && p.uid !== clientId && isOnlineNow(p.lastSeen));
+            if (others.some((p) => normName(p.name) === norm)) return true;
+          }
+
+          const probe = await connectRegClient(null);
+          if (!probe) return false;
+
+          return new Promise((resolve) => {
+            let done = false;
+            let retainedHolder = null;
+            const finish = (taken) => {
+              if (done) return;
+              done = true;
+              clearTimeout(timer);
+              probe.close();
+              resolve(taken);
+            };
+
+            probe.onMessage = (topic, msg) => {
+              if (!msg) return;
+              try {
+                const data = JSON.parse(msg);
+                if (topic === nameTopic(norm) && data && data.cid && data.cid !== clientId) {
+                  if (Date.now() - (data.ts || 0) < NAME_STALE_MS) {
+                    retainedHolder = data;
+                    // Send WHOIS ping to confirm live responsiveness
+                    probe.publish(whoisTopic(norm), JSON.stringify({ type: 'PING', from: clientId }), false);
+                  }
+                } else if (topic === whoisTopic(norm) && data && data.type === 'PONG' && data.cid && data.cid !== clientId) {
+                  finish(true);
+                }
+              } catch (_) {}
+            };
+
+            probe.subscribe(nameTopic(norm));
+            probe.subscribe(whoisTopic(norm));
+            // Proactively ping WHOIS as well
+            setTimeout(() => {
+              if (!done) probe.publish(whoisTopic(norm), JSON.stringify({ type: 'PING', from: clientId }), false);
+            }, 120);
+
+            const timer = setTimeout(() => {
+              // If retained holder was freshly updated within 22s, treat as online
+              if (retainedHolder && (Date.now() - (retainedHolder.ts || 0) < PRESENCE_TIMEOUT_MS)) {
+                finish(true);
+              } else {
+                finish(false);
+              }
+            }, 900);
+          });
+        }
+
+        // Claim `rawName` online with LWT auto-clear on disconnect
+        async function claim(rawName) {
+          const norm = normName(rawName);
+          if (!norm || isOffline()) return true;
+          if (claimedNorm === norm && regClient && !regClient.closed) return true;
+
+          releaseCurrent();
+          const will = { topic: nameTopic(norm), message: '', retain: true };
+          const c = await connectRegClient(will);
+          if (!c) return true;
+
+          regClient = c;
+          claimedNorm = norm;
+
+          const publishClaim = () => {
+            if (!regClient || regClient.closed) return;
+            regClient.publish(nameTopic(norm), JSON.stringify({ cid: clientId, name: rawName.trim(), ts: Date.now() }), true);
+          };
+
+          c.onMessage = (topic, msg) => {
+            if (topic === whoisTopic(norm) && msg) {
+              try {
+                const d = JSON.parse(msg);
+                if (d && d.type === 'PING' && d.from !== clientId) {
+                  c.publish(whoisTopic(norm), JSON.stringify({ type: 'PONG', cid: clientId, ts: Date.now() }), false);
+                }
+              } catch (_) {}
+            }
+          };
+
+          c.subscribe(whoisTopic(norm));
+          publishClaim();
+          hb = setInterval(publishClaim, 14000);
+          return true;
+        }
+
+        return { isTakenByOtherOnline, claim, releaseCurrent, isOffline };
+      })();
+
+      // Non-dismissible Force Rename Modal flow
+      let afterForceRenameCb = null;
+
+      function openForceRenameModal(callback = null) {
+        afterForceRenameCb = callback;
+        const inp = $('force-nick-input');
+        const err = $('force-nick-err');
+        if (inp) inp.value = '';
+        if (inp) inp.placeholder = randDefaultNick();
+        if (err) {
+          err.textContent = t('nameTakenErr');
+          err.classList.remove('hidden');
+        }
+        SFX.error();
+        openModal('modal-force-rename');
+      }
+
+      async function verifyAndClaimOnReturnOnline(onSuccess = null) {
+        if (NameRegistry.isOffline() || !prefs.onboarded) return true;
+        const curName = getEffectiveNick();
+        const taken = await NameRegistry.isTakenByOtherOnline(curName);
+        if (taken) {
+          openForceRenameModal(onSuccess);
+          return false;
+        }
+        await NameRegistry.claim(curName);
+        if (onSuccess) onSuccess();
+        return true;
+      }
+
+      window.addEventListener('online', () => {
+        if (prefs.onboarded && !prefs.offlineMode && !OFFLINE_LOCKED) {
+          verifyAndClaimOnReturnOnline();
+        }
+      });
+
+      window.addEventListener('beforeunload', () => {
+        NameRegistry.releaseCurrent();
+      });
+
+      // ================================================================
       // MULTI-TAB DETECTION (SAFE)
       // ================================================================
       let tabChannel = null;
       const tabId = 'tab_' + Math.random().toString(36).slice(2, 8);
       try {
         if (typeof BroadcastChannel !== 'undefined') {
-          tabChannel = new BroadcastChannel('neon_xo_tabs_v7');
+          tabChannel = new BroadcastChannel('neon_xo_tabs_v8');
           tabChannel.onmessage = (ev) => {
             const d = ev.data;
             if (!d || d.tabId === tabId) return;
@@ -2766,6 +3036,18 @@
         return 'none';
       }
 
+      function hasOnlineNameConflictInRoom(room, uid, nick) {
+        const target = normName(nick);
+        if (!target) return false;
+        const members = [room.playerX, room.playerO, ...(room.spectators || [])];
+        for (const m of members) {
+          if (m && m.uid && m.uid !== uid && isOnlineNow(m.lastSeen) && normName(m.name) === target) {
+            return true;
+          }
+        }
+        return false;
+      }
+
       function startReadyPhaseIfNeeded(room) {
         const d = room.game;
         if (room.mode === 'online' && d.tcMode === 'clock' && room.playerX && room.playerO) {
@@ -2829,6 +3111,15 @@
         mqttClient.publish(TOPIC_PREFIX + activeMatch.roomCode + '/state', JSON.stringify(activeMatch.room), true);
       }
 
+      function publishHostReject(targetUid, reason) {
+        if (!activeMatch || !activeMatch.isHost || !mqttClient) return;
+        mqttClient.publish(TOPIC_PREFIX + activeMatch.roomCode + '/sys', JSON.stringify({
+          type: reason,
+          targetUid,
+          ts: Date.now()
+        }), false);
+      }
+
       function sendGuestAction(actionObj) {
         if (!activeMatch || !mqttClient) return;
         actionObj.uid = clientId;
@@ -2843,6 +3134,10 @@
         const now = Date.now();
 
         if (act.type === 'PING' || act.type === 'PONG') {
+          if (hasOnlineNameConflictInRoom(room, act.uid, act.nick)) {
+            publishHostReject(act.uid, 'NAME_TAKEN');
+            return;
+          }
           if (room.playerX && room.playerX.uid === act.uid) room.playerX.lastSeen = now;
           if (room.playerO && room.playerO.uid === act.uid) room.playerO.lastSeen = now;
           for (const s of room.spectators) if (s.uid === act.uid) s.lastSeen = now;
@@ -2851,8 +3146,26 @@
           return;
         }
 
+        if (act.type === 'RENAME') {
+          if (hasOnlineNameConflictInRoom(room, act.uid, act.nick)) {
+            publishHostReject(act.uid, 'NAME_TAKEN');
+            return;
+          }
+          if (room.playerX && room.playerX.uid === act.uid) { room.playerX.name = act.nick; room.playerX.lastSeen = now; }
+          if (room.playerO && room.playerO.uid === act.uid) { room.playerO.name = act.nick; room.playerO.lastSeen = now; }
+          for (const s of room.spectators) if (s.uid === act.uid) { s.name = act.nick; s.lastSeen = now; }
+          publishRoomState();
+          renderGame();
+          return;
+        }
+
         if (act.type === 'JOIN') {
           sanitizeRoom(room);
+          if (hasOnlineNameConflictInRoom(room, act.uid, act.nick)) {
+            publishHostReject(act.uid, 'NAME_TAKEN');
+            return;
+          }
+          // Reclaim strictly by clientId (NEVER by nickname)
           if (room.playerX && room.playerX.uid === act.uid) {
             room.playerX.name = act.nick;
             room.playerX.lastSeen = now;
@@ -2860,11 +3173,6 @@
           }
           if (room.playerO && room.playerO.uid === act.uid) {
             room.playerO.name = act.nick;
-            room.playerO.lastSeen = now;
-            publishRoomState(); renderGame(); return;
-          }
-          if (room.playerO && !isOnlineNow(room.playerO.lastSeen) && room.playerO.name === act.nick) {
-            room.playerO.uid = act.uid;
             room.playerO.lastSeen = now;
             publishRoomState(); renderGame(); return;
           }
@@ -3164,6 +3472,7 @@
           return;
         }
 
+        NameRegistry.claim(myName);
         setConnPill('connecting', t('connConnecting'));
         saveSession();
 
@@ -3269,6 +3578,13 @@
                 clearTimeout(timeout);
                 if (jp) jp.classList.add('hidden');
                 probes.forEach((p) => { if (p !== client) p.close(); });
+
+                // Check room-level online username conflict before entering
+                if (hasOnlineNameConflictInRoom(room, clientId, getEffectiveNick())) {
+                  client.close();
+                  openForceRenameModal(() => joinOnlineRoom(code, idx, false));
+                  return;
+                }
                 attachGuestClient(client, idx, room);
               } catch (_) {}
             };
@@ -3281,7 +3597,6 @@
         cleanupMatch(false);
         mqttClient = client;
         activeBrokerIdx = brokerIdx;
-        // Guest always adopts the room's authoritative settings cleanly
         activeMatch = {
           isHost: false,
           isOnlineRoom: true,
@@ -3291,16 +3606,31 @@
           lastVoteNoticeId: initialRoom.voteNotice ? initialRoom.voteNotice.id : 0
         };
 
+        NameRegistry.claim(getEffectiveNick());
         showView('view-game');
         setConnPill('live', t('connLive', { broker: BROKERS[brokerIdx].name }));
         saveSession();
         startClockLoop();
 
+        client.subscribe(TOPIC_PREFIX + initialRoom.code + '/sys');
+
         client.onMessage = (topic, msg) => {
           if (!activeMatch || activeMatch.isHost) return;
-          if (!topic.endsWith('/state')) return;
           try {
-            const nextRoom = JSON.parse(msg);
+            const payload = JSON.parse(msg);
+            if (topic.endsWith('/sys')) {
+              if (payload && payload.type === 'NAME_TAKEN' && payload.targetUid === clientId) {
+                const retryCode = activeMatch.roomCode;
+                cleanupMatch(false);
+                showView('view-lobby');
+                const ji = $('input-join-code');
+                if (ji) ji.value = retryCode;
+                openForceRenameModal(() => joinOnlineRoom(retryCode, brokerIdx, false));
+              }
+              return;
+            }
+            if (!topic.endsWith('/state')) return;
+            const nextRoom = payload;
             if (nextRoom.closed) {
               showToast(t('toastHostLeft'), 'info');
               cleanupMatch(true);
@@ -3418,12 +3748,12 @@
       }
 
       // ================================================================
-      // 6-TURN GUIDED TUTORIAL (DIAGONAL 0-4-8 WIN + POINTER ARROWS)
+      // 6-TURN GUIDED TUTORIAL (VERIFIED 0-4-8 DIAGONAL WIN)
       // ================================================================
       const TUT_SCRIPT = [
         { x: 2, o: 1, msgKey: 'tutS1', callout: null, oCallout: null },
         { x: 6, o: 3, msgKey: 'tutS2', callout: null, oCallout: null },
-        { x: 5, o: 7, msgKey: 'tutS3', callout: null, oCallout: null },
+        { x: 7, o: 5, msgKey: 'tutS3', callout: null, oCallout: null },
         { x: 0, o: 2, msgKey: 'tutS4',
           callout: { cell: 2, theme: 'x', titleKey: 'tutS4CallTitle', bodyKey: 'tutS4CallBody' },
           oCallout: { cell: 1, theme: 'o', titleKey: 'tutO4CallTitle', bodyKey: 'tutO4CallBody' } },
@@ -3431,7 +3761,7 @@
           callout: { cell: 6, theme: 'x', titleKey: 'tutS5CallTitle', bodyKey: 'tutS5CallBody' },
           oCallout: { cell: 3, theme: 'o', titleKey: 'tutO5CallTitle', bodyKey: 'tutO5CallBody' } },
         { x: 8, o: -1, msgKey: 'tutS6',
-          callout: { cell: 5, theme: 'x', titleKey: 'tutS6CallTitle', bodyKey: 'tutS6CallBody' },
+          callout: { cell: 7, theme: 'x', titleKey: 'tutS6CallTitle', bodyKey: 'tutS6CallBody' },
           oCallout: null }
       ];
 
@@ -3885,7 +4215,7 @@
       }
 
       // ================================================================
-      // CLEANUP, INVITE LINKS & OFFLINE DOWNLOAD
+      // CLEANUP, INVITE LINKS & SAFE OFFLINE DOWNLOAD
       // ================================================================
       function cleanupMatch(shouldNotifyLeave = true) {
         clearInterval(hbTimer);
@@ -4083,10 +4413,7 @@
         // Clickable "Infinite Neon XO" Logo
         on('btn-brand-logo', 'click', () => {
           SFX.click();
-          if (!activeMatch) {
-            if (prefs.onboarded) showView('view-lobby');
-            return;
-          }
+          if (!activeMatch) return;
           const role = myRoleInRoom(activeMatch.room);
           if (activeMatch.room.mode === 'online' && role === 'spec') {
             cleanupMatch(true);
@@ -4124,7 +4451,9 @@
         const openOptions = () => {
           SFX.click();
           const sn = $('settings-nick');
-          if (sn) sn.value = prefs.nickname;
+          const err = $('settings-nick-err');
+          if (sn) sn.value = prefs.nickname || '';
+          if (err) err.classList.add('hidden');
           const olr = $('btn-options-leave-room');
           if (olr) olr.classList.toggle('hidden', !activeMatch);
           const otc = $('opt-tc-section');
@@ -4157,20 +4486,51 @@
           });
         });
 
-        // Onboarding
-        on('btn-start-tutorial', 'click', () => {
+        // Onboarding with Online Username Uniqueness Check
+        async function validateOnboardingName(btnEl) {
+          const inp = $('onboard-nick');
+          const err = $('onboard-nick-err');
+          if (err) err.classList.add('hidden');
+          const raw = (inp ? inp.value.trim() : '') || prefs.defaultNick;
+          if (!raw) {
+            if (err) { err.textContent = t('nickEmptyErr'); err.classList.remove('hidden'); }
+            return null;
+          }
+          if (!NameRegistry.isOffline()) {
+            const origText = btnEl.textContent;
+            btnEl.disabled = true;
+            btnEl.textContent = t('nickChecking');
+            const taken = await NameRegistry.isTakenByOtherOnline(raw);
+            btnEl.disabled = false;
+            btnEl.textContent = origText;
+            if (taken) {
+              SFX.error();
+              if (err) { err.textContent = t('nameTakenErr'); err.classList.remove('hidden'); }
+              showToast(t('nameTakenErr'), 'error');
+              return null;
+            }
+          }
+          return raw;
+        }
+
+        on('btn-start-tutorial', 'click', async () => {
           SFX.click();
-          const v = ($('onboard-nick').value || '').trim();
-          prefs.nickname = v;
+          const validName = await validateOnboardingName($('btn-start-tutorial'));
+          if (!validName) return;
+          prefs.nickname = ($('onboard-nick').value || '').trim();
           savePrefs();
+          NameRegistry.claim(validName);
           startTutorialMatch();
         });
-        on('btn-skip-tutorial', 'click', () => {
+
+        on('btn-skip-tutorial', 'click', async () => {
           SFX.click();
-          const v = ($('onboard-nick').value || '').trim();
-          prefs.nickname = v;
+          const validName = await validateOnboardingName($('btn-skip-tutorial'));
+          if (!validName) return;
+          prefs.nickname = ($('onboard-nick').value || '').trim();
           prefs.onboarded = true;
           savePrefs();
+          NameRegistry.claim(validName);
           if (pendingInviteCode) {
             const code = pendingInviteCode;
             pendingInviteCode = null;
@@ -4181,6 +4541,93 @@
           } else {
             showView('view-lobby');
           }
+        });
+
+        // Options Dedicated Rename Save Button
+        on('btn-save-nick', 'click', async () => {
+          SFX.click();
+          const sn = $('settings-nick');
+          const err = $('settings-nick-err');
+          const btn = $('btn-save-nick');
+          if (err) err.classList.add('hidden');
+          const newNick = (sn ? sn.value.trim() : '') || prefs.defaultNick;
+          if (!newNick) {
+            if (err) { err.textContent = t('nickEmptyErr'); err.classList.remove('hidden'); }
+            return;
+          }
+          if (!NameRegistry.isOffline() && normName(newNick) !== normName(getEffectiveNick())) {
+            btn.disabled = true;
+            btn.textContent = t('nickChecking');
+            const taken = await NameRegistry.isTakenByOtherOnline(newNick);
+            btn.disabled = false;
+            btn.textContent = t('btnSaveNick');
+            if (taken) {
+              SFX.error();
+              if (err) { err.textContent = t('nameTakenErr'); err.classList.remove('hidden'); }
+              showToast(t('nameTakenErr'), 'error');
+              return;
+            }
+          }
+          prefs.nickname = sn ? sn.value.trim() : '';
+          savePrefs();
+          await NameRegistry.claim(getEffectiveNick());
+          if (activeMatch) {
+            if (activeMatch.isHost && activeMatch.room.playerX) {
+              activeMatch.room.playerX.name = getEffectiveNick();
+              if (activeMatch.isOnlineRoom) publishRoomState();
+              renderGame();
+            } else if (activeMatch.isOnlineRoom) {
+              sendGuestAction({ type: 'RENAME' });
+            }
+          }
+          showToast(t('nickSaved', { name: getEffectiveNick() }), 'success');
+        });
+
+        // Non-dismissible Force Rename Modal Controls
+        on('btn-force-rand-nick', 'click', () => {
+          SFX.click();
+          const inp = $('force-nick-input');
+          if (inp) inp.value = randDefaultNick();
+        });
+        on('btn-force-confirm-nick', 'click', async () => {
+          SFX.click();
+          const inp = $('force-nick-input');
+          const err = $('force-nick-err');
+          const btn = $('btn-force-confirm-nick');
+          if (err) err.classList.add('hidden');
+          const candidate = (inp ? inp.value.trim() : '') || (inp ? inp.placeholder : randDefaultNick());
+          if (!candidate) {
+            if (err) { err.textContent = t('nickEmptyErr'); err.classList.remove('hidden'); }
+            return;
+          }
+          btn.disabled = true;
+          btn.textContent = t('nickChecking');
+          const taken = await NameRegistry.isTakenByOtherOnline(candidate);
+          btn.disabled = false;
+          btn.textContent = t('btnConfirmNick');
+          if (taken) {
+            SFX.error();
+            if (err) { err.textContent = t('nameTakenErr'); err.classList.remove('hidden'); }
+            showToast(t('nameTakenErr'), 'error');
+            return;
+          }
+          prefs.nickname = candidate;
+          savePrefs();
+          await NameRegistry.claim(candidate);
+          closeModal('modal-force-rename');
+          showToast(t('nickSaved', { name: candidate }), 'success');
+          if (activeMatch) {
+            if (activeMatch.isHost && activeMatch.room.playerX) {
+              activeMatch.room.playerX.name = candidate;
+              if (activeMatch.isOnlineRoom) publishRoomState();
+              renderGame();
+            } else if (activeMatch.isOnlineRoom) {
+              sendGuestAction({ type: 'RENAME' });
+            }
+          }
+          const cb = afterForceRenameCb;
+          afterForceRenameCb = null;
+          if (cb) cb();
         });
 
         // Tutorial controls
@@ -4403,25 +4850,17 @@
           prefs.offlineMode = !prefs.offlineMode;
           savePrefs();
           updateOfflineUI();
+          if (prefs.offlineMode) {
+            NameRegistry.releaseCurrent();
+          } else {
+            verifyAndClaimOnReturnOnline();
+          }
         });
         on('btn-download-offline', 'click', downloadOfflinePackage);
         on('btn-options-leave-room', 'click', () => {
           SFX.click();
           closeModal('modal-options');
           openModal('modal-leave');
-        });
-        on('btn-save-settings', 'click', () => {
-          SFX.click();
-          const sn = $('settings-nick');
-          prefs.nickname = sn ? sn.value.trim() : '';
-          savePrefs();
-          if (activeMatch && activeMatch.isHost && activeMatch.room.playerX) {
-            activeMatch.room.playerX.name = getEffectiveNick();
-            if (activeMatch.isOnlineRoom) publishRoomState();
-            renderGame();
-          }
-          closeModal('modal-options');
-          showToast(t('toastSettingsSaved'), 'success');
         });
 
         // Leave Confirmation
@@ -4461,7 +4900,7 @@
             clearInviteFromUrl();
             updateInviteUI();
             showView('view-lobby');
-            joinOnlineRoom(code, null, false);
+            verifyAndClaimOnReturnOnline(() => joinOnlineRoom(code, null, false));
             return;
           }
 
@@ -4471,20 +4910,22 @@
               const sess = JSON.parse(raw);
               if (sess && sess.roomCode && (Date.now() - sess.savedAt) < 1000 * 60 * 60 * 6) {
                 showView('view-lobby');
-                if (sess.isHost) {
-                  createRoomMatch(sess.mode || 'online', sess.roomCode, sess.brokerIdx || 0);
-                  showToast(t('toastReconnected', { code: sess.roomCode }), 'success');
-                } else {
-                  joinOnlineRoom(sess.roomCode, sess.brokerIdx || 0, false);
-                }
+                verifyAndClaimOnReturnOnline(() => {
+                  if (sess.isHost) {
+                    createRoomMatch(sess.mode || 'online', sess.roomCode, sess.brokerIdx || 0);
+                    showToast(t('toastReconnected', { code: sess.roomCode }), 'success');
+                  } else {
+                    joinOnlineRoom(sess.roomCode, sess.brokerIdx || 0, false);
+                  }
+                });
                 return;
               }
             }
+            verifyAndClaimOnReturnOnline();
           }
 
           showView('view-lobby');
         } catch (_) {
-          // Absolute fallback so screen is NEVER blank
           showView(prefs && prefs.onboarded ? 'view-lobby' : 'view-onboarding');
         }
       }
