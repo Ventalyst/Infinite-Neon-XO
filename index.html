@@ -4,20 +4,20 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Infinite Neon Tic-Tac-Toe</title>
-  <!-- Optional PeerJS for free P2P room-code multiplayer (app works 100% offline if unavailable) -->
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <!-- Primary MQTT.js CDN for reliable WSS multiplayer (with JS fallback to jsDelivr) -->
+  <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" defer></script>
   <style>
     :root {
-      --bg: #05050a;
-      --surface: #0e101a;
-      --surface-2: #161928;
-      --border: #262b42;
-      --text: #f0f4ff;
-      --muted: #8b95b5;
-      --cyan: #00f0ff;
-      --cyan-dim: rgba(0, 240, 255, 0.18);
-      --magenta: #ff00d4;
-      --magenta-dim: rgba(255, 0, 212, 0.18);
+      --bg: #06070b;
+      --surface: #0f121c;
+      --surface-2: #171c2b;
+      --border: #252c44;
+      --text: #f2f5ff;
+      --muted: #8c96b8;
+      --cyan: #00f5ff;
+      --cyan-soft: rgba(0, 245, 255, 0.16);
+      --magenta: #ff2bd6;
+      --magenta-soft: rgba(255, 43, 214, 0.16);
       --gold: #ffd166;
       --danger: #ff4d6d;
       --success: #00e699;
@@ -47,14 +47,14 @@
       flex-direction: column;
       align-items: center;
       background-image:
-        radial-gradient(circle at 18% 12%, rgba(0, 240, 255, 0.08), transparent 42%),
-        radial-gradient(circle at 82% 85%, rgba(255, 0, 212, 0.08), transparent 42%);
-      padding-bottom: 32px;
+        radial-gradient(circle at 16% 10%, rgba(0, 245, 255, 0.08), transparent 44%),
+        radial-gradient(circle at 84% 88%, rgba(255, 43, 214, 0.08), transparent 44%);
+      padding-bottom: 34px;
     }
 
     .hidden { display: none !important; }
 
-    /* Top Header */
+    /* Top Navigation Bar */
     .topbar {
       width: 100%;
       max-width: 560px;
@@ -70,14 +70,14 @@
       align-items: center;
       gap: 8px;
       font-weight: 900;
-      font-size: 1.05rem;
+      font-size: 1.04rem;
       letter-spacing: 0.06em;
       text-transform: uppercase;
       user-select: none;
     }
 
-    .brand .c-x { color: var(--cyan); text-shadow: 0 0 10px rgba(0, 240, 255, 0.6); }
-    .brand .c-o { color: var(--magenta); text-shadow: 0 0 10px rgba(255, 0, 212, 0.6); }
+    .brand .c-x { color: var(--cyan); text-shadow: 0 0 10px rgba(0, 245, 255, 0.6); }
+    .brand .c-o { color: var(--magenta); text-shadow: 0 0 10px rgba(255, 43, 214, 0.6); }
 
     .topbar-actions {
       display: flex;
@@ -86,8 +86,9 @@
     }
 
     .icon-btn {
-      width: 38px;
+      min-width: 38px;
       height: 38px;
+      padding: 0 10px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--surface);
@@ -95,19 +96,20 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 1rem;
+      gap: 6px;
+      font-size: 0.92rem;
       font-weight: 800;
       cursor: pointer;
-      transition: border-color 0.2s, background 0.2s, transform 0.12s;
+      transition: border-color 0.18s, background 0.18s, transform 0.12s;
       touch-action: manipulation;
       -webkit-tap-highlight-color: transparent;
     }
 
     .icon-btn:hover { border-color: var(--cyan); background: var(--surface-2); }
-    .icon-btn:active { transform: scale(0.94); }
+    .icon-btn:active { transform: scale(0.95); }
     .icon-btn.muted { opacity: 0.55; }
 
-    /* Main Container & Views */
+    /* Main Container */
     .app-shell {
       width: 100%;
       max-width: 560px;
@@ -144,40 +146,39 @@
       letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--cyan);
-      background: rgba(0, 240, 255, 0.1);
-      border: 1px solid rgba(0, 240, 255, 0.35);
+      background: rgba(0, 245, 255, 0.1);
+      border: 1px solid rgba(0, 245, 255, 0.35);
       margin-bottom: 12px;
     }
 
     .invite-banner {
       padding: 10px 14px;
       border-radius: var(--radius-sm);
-      background: linear-gradient(135deg, rgba(0, 240, 255, 0.14), rgba(255, 0, 212, 0.14));
-      border: 1px solid rgba(0, 240, 255, 0.55);
-      color: #e6ffff;
+      background: linear-gradient(135deg, rgba(0, 245, 255, 0.15), rgba(255, 43, 214, 0.15));
+      border: 1px solid rgba(0, 245, 255, 0.55);
+      color: #e8ffff;
       font-size: 0.88rem;
       font-weight: 700;
       margin-bottom: 14px;
-      box-shadow: 0 0 18px rgba(0, 240, 255, 0.15);
+      box-shadow: 0 0 18px rgba(0, 245, 255, 0.14);
     }
 
     h1 {
-      font-size: 1.55rem;
-      line-height: 1.2;
+      font-size: 1.52rem;
+      line-height: 1.22;
       font-weight: 900;
       margin-bottom: 8px;
-      letter-spacing: 0.02em;
     }
 
     h2 {
-      font-size: 1.15rem;
+      font-size: 1.12rem;
       font-weight: 800;
       margin-bottom: 8px;
     }
 
     p.sub {
       color: var(--muted);
-      font-size: 0.9rem;
+      font-size: 0.89rem;
       line-height: 1.45;
       margin-bottom: 14px;
     }
@@ -185,8 +186,8 @@
     /* Inputs & Buttons */
     .field-label {
       display: block;
-      font-size: 0.78rem;
-      font-weight: 700;
+      font-size: 0.76rem;
+      font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       color: var(--muted);
@@ -208,7 +209,7 @@
 
     .input:focus {
       border-color: var(--cyan);
-      box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.15);
+      box-shadow: 0 0 0 3px rgba(0, 245, 255, 0.15);
     }
 
     .input-code {
@@ -239,57 +240,51 @@
       user-select: none;
     }
 
-    .btn:hover { border-color: #4a5578; background: #1e2338; }
+    .btn:hover { border-color: #4a5578; background: #1e243a; }
     .btn:active { transform: scale(0.97); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-full { width: 100%; }
     .btn-sm { padding: 7px 11px; font-size: 0.8rem; border-radius: 8px; }
 
     .btn-cyan {
-      background: linear-gradient(135deg, rgba(0, 240, 255, 0.22), rgba(0, 160, 255, 0.16));
-      border-color: rgba(0, 240, 255, 0.6);
-      color: #e6ffff;
-      box-shadow: 0 0 16px rgba(0, 240, 255, 0.14);
+      background: linear-gradient(135deg, rgba(0, 245, 255, 0.22), rgba(0, 150, 255, 0.16));
+      border-color: rgba(0, 245, 255, 0.65);
+      color: #e8ffff;
+      box-shadow: 0 0 16px rgba(0, 245, 255, 0.14);
     }
-    .btn-cyan:hover {
-      border-color: var(--cyan);
-      box-shadow: 0 0 22px rgba(0, 240, 255, 0.28);
-    }
+    .btn-cyan:hover { border-color: var(--cyan); box-shadow: 0 0 22px rgba(0, 245, 255, 0.28); }
 
     .btn-magenta {
-      background: linear-gradient(135deg, rgba(255, 0, 212, 0.22), rgba(180, 0, 255, 0.16));
-      border-color: rgba(255, 0, 212, 0.6);
-      color: #ffe6fb;
-      box-shadow: 0 0 16px rgba(255, 0, 212, 0.14);
+      background: linear-gradient(135deg, rgba(255, 43, 214, 0.22), rgba(170, 0, 255, 0.16));
+      border-color: rgba(255, 43, 214, 0.65);
+      color: #ffe8fb;
+      box-shadow: 0 0 16px rgba(255, 43, 214, 0.14);
     }
-    .btn-magenta:hover {
-      border-color: var(--magenta);
-      box-shadow: 0 0 22px rgba(255, 0, 212, 0.28);
-    }
+    .btn-magenta:hover { border-color: var(--magenta); box-shadow: 0 0 22px rgba(255, 43, 214, 0.28); }
 
     .btn-danger {
       background: rgba(255, 77, 109, 0.14);
-      border-color: rgba(255, 77, 109, 0.55);
+      border-color: rgba(255, 77, 109, 0.6);
       color: #ffd6de;
     }
     .btn-danger:hover { border-color: var(--danger); background: rgba(255, 77, 109, 0.24); }
 
     .stack { display: flex; flex-direction: column; gap: 10px; }
     .row { display: flex; align-items: center; gap: 10px; }
-    .row-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-    /* Lobby Mode Cards */
+    /* Status Pill */
     .status-pill {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 5px 10px;
+      padding: 4px 10px;
       border-radius: 999px;
-      font-size: 0.75rem;
-      font-weight: 700;
+      font-size: 0.74rem;
+      font-weight: 800;
       background: var(--surface-2);
       border: 1px solid var(--border);
       color: var(--muted);
+      white-space: nowrap;
     }
     .status-dot {
       width: 8px;
@@ -297,10 +292,14 @@
       border-radius: 50%;
       background: var(--muted);
     }
-    .status-pill.online .status-dot { background: var(--success); box-shadow: 0 0 8px var(--success); }
-    .status-pill.online { color: #c8ffea; border-color: rgba(0, 230, 153, 0.35); }
-    .status-pill.offline .status-dot { background: var(--gold); }
+    .status-pill.live .status-dot { background: var(--success); box-shadow: 0 0 8px var(--success); }
+    .status-pill.live { color: #ccffec; border-color: rgba(0, 230, 153, 0.4); }
+    .status-pill.connecting .status-dot { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+    .status-pill.connecting { color: #fff2cc; border-color: rgba(255, 209, 102, 0.4); }
+    .status-pill.error .status-dot { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+    .status-pill.error { color: #ffd6de; border-color: rgba(255, 77, 109, 0.45); }
 
+    /* Bot Difficulty Selector */
     .diff-group {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -321,7 +320,7 @@
     .diff-btn.active {
       color: var(--cyan);
       border-color: var(--cyan);
-      background: rgba(0, 240, 255, 0.12);
+      background: rgba(0, 245, 255, 0.12);
     }
 
     /* Room Code Bar */
@@ -329,16 +328,25 @@
       width: 100%;
       max-width: 440px;
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
+      flex-direction: column;
       gap: 10px;
-      padding: 10px 14px;
+      padding: 11px 14px;
       border-radius: var(--radius-sm);
       background: var(--surface);
       border: 1px solid var(--border);
     }
-    .room-code-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .room-bar-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .room-code-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
     .room-label {
       font-size: 0.72rem;
       font-weight: 800;
@@ -348,11 +356,11 @@
     }
     .room-code-val {
       font-family: var(--font-mono);
-      font-size: 1.05rem;
+      font-size: 1.08rem;
       font-weight: 900;
       letter-spacing: 0.14em;
       color: var(--cyan);
-      text-shadow: 0 0 10px rgba(0, 240, 255, 0.45);
+      text-shadow: 0 0 10px rgba(0, 245, 255, 0.45);
     }
     .room-actions {
       display: flex;
@@ -361,7 +369,7 @@
       flex-wrap: wrap;
     }
 
-    /* Scoreboard & Turn Bar */
+    /* Scoreboard & Players HUD */
     .match-hud {
       width: 100%;
       max-width: 440px;
@@ -386,12 +394,12 @@
       transition: border-color 0.2s, background 0.2s;
     }
     .player-slot.active-x {
-      border-color: rgba(0, 240, 255, 0.6);
-      background: rgba(0, 240, 255, 0.08);
+      border-color: rgba(0, 245, 255, 0.65);
+      background: rgba(0, 245, 255, 0.08);
     }
     .player-slot.active-o {
-      border-color: rgba(255, 0, 212, 0.6);
-      background: rgba(255, 0, 212, 0.08);
+      border-color: rgba(255, 43, 214, 0.65);
+      background: rgba(255, 43, 214, 0.08);
     }
     .player-slot.right { text-align: right; align-items: flex-end; }
     .p-tag {
@@ -427,21 +435,21 @@
       width: 100%;
       max-width: 440px;
       text-align: center;
-      padding: 8px 14px;
+      padding: 9px 14px;
       border-radius: 999px;
       background: var(--surface-2);
       border: 1px solid var(--border);
-      font-size: 0.9rem;
+      font-size: 0.89rem;
       font-weight: 800;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.02em;
     }
 
-    /* Tutorial Header & Callout Slots (never overlap board) */
+    /* Tutorial Header & Callouts */
     .tut-header {
       width: 100%;
       max-width: 440px;
-      background: linear-gradient(135deg, rgba(0, 240, 255, 0.1), rgba(255, 0, 212, 0.08));
-      border: 1px solid rgba(0, 240, 255, 0.45);
+      background: linear-gradient(135deg, rgba(0, 245, 255, 0.1), rgba(255, 43, 214, 0.08));
+      border: 1px solid rgba(0, 245, 255, 0.45);
       border-radius: var(--radius-sm);
       padding: 10px 12px;
       display: flex;
@@ -484,15 +492,14 @@
       display: flex;
       justify-content: center;
     }
-
     .callout-box {
       width: 100%;
       padding: 10px 14px;
       border-radius: var(--radius-sm);
       background: #13182b;
       border: 2px solid var(--cyan);
-      box-shadow: 0 0 22px rgba(0, 240, 255, 0.25);
-      font-size: 0.86rem;
+      box-shadow: 0 0 22px rgba(0, 245, 255, 0.25);
+      font-size: 0.85rem;
       line-height: 1.4;
       font-weight: 700;
       color: #eefaff;
@@ -501,7 +508,7 @@
     }
     .callout-box.theme-o {
       border-color: var(--magenta);
-      box-shadow: 0 0 22px rgba(255, 0, 212, 0.25);
+      box-shadow: 0 0 22px rgba(255, 43, 214, 0.25);
       color: #fff0fc;
     }
     .callout-title {
@@ -514,23 +521,23 @@
     }
     .callout-box.theme-o .callout-title { color: var(--magenta); }
 
-    /* Fixed-size Responsive 3x3 Neon Board */
+    /* Strict Fixed-Size Responsive 3x3 Board */
     .board-wrap {
       width: min(92vw, 370px);
       padding: 12px;
       border-radius: 20px;
-      background: #0b0d16;
+      background: #0b0e18;
       border: 2px solid var(--border);
       box-shadow: 0 0 30px rgba(0, 0, 0, 0.75);
       transition: border-color 0.25s ease, box-shadow 0.25s ease;
     }
     .board-wrap[data-turn="X"] {
-      border-color: rgba(0, 240, 255, 0.55);
-      box-shadow: 0 0 28px rgba(0, 240, 255, 0.18), inset 0 0 18px rgba(0, 240, 255, 0.05);
+      border-color: rgba(0, 245, 255, 0.58);
+      box-shadow: 0 0 28px rgba(0, 245, 255, 0.18), inset 0 0 18px rgba(0, 245, 255, 0.05);
     }
     .board-wrap[data-turn="O"] {
-      border-color: rgba(255, 0, 212, 0.55);
-      box-shadow: 0 0 28px rgba(255, 0, 212, 0.18), inset 0 0 18px rgba(255, 0, 212, 0.05);
+      border-color: rgba(255, 43, 214, 0.58);
+      box-shadow: 0 0 28px rgba(255, 43, 214, 0.18), inset 0 0 18px rgba(255, 43, 214, 0.05);
     }
 
     .board {
@@ -546,12 +553,12 @@
       box-sizing: border-box;
       overflow: hidden;
       border-radius: 14px;
-      border: 2px solid #232840;
-      background: #121524;
+      border: 2px solid #232a42;
+      background: #121626;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 14%;
+      padding: 15%;
       cursor: pointer;
       position: relative;
       touch-action: manipulation;
@@ -561,19 +568,16 @@
     }
 
     .cell:not(.occupied):not(.locked):hover {
-      background: #1a1f36;
-      border-color: #46507a;
+      background: #1b2138;
+      border-color: #46527d;
     }
 
-    .cell.occupied,
-    .cell.locked {
-      cursor: default;
-    }
+    .cell.occupied, .cell.locked { cursor: default; }
 
     .cell.tut-target {
       border-color: var(--gold) !important;
-      box-shadow: 0 0 18px rgba(255, 209, 102, 0.45), inset 0 0 12px rgba(255, 209, 102, 0.2);
-      animation: targetPulse 1.1s ease-in-out infinite alternate;
+      box-shadow: 0 0 18px rgba(255, 209, 102, 0.48), inset 0 0 12px rgba(255, 209, 102, 0.2);
+      animation: targetPulse 1.05s ease-in-out infinite alternate;
       cursor: pointer !important;
     }
 
@@ -588,51 +592,55 @@
       display: block;
       pointer-events: none;
     }
-
-    .piece-x {
-      stroke: var(--cyan);
-      filter: drop-shadow(0 0 7px rgba(0, 240, 255, 0.85));
-    }
-
-    .piece-o {
-      stroke: var(--magenta);
-      filter: drop-shadow(0 0 7px rgba(255, 0, 212, 0.85));
-    }
+    .piece-x { stroke: var(--cyan); filter: drop-shadow(0 0 7px rgba(0, 245, 255, 0.85)); }
+    .piece-o { stroke: var(--magenta); filter: drop-shadow(0 0 7px rgba(255, 43, 214, 0.85)); }
 
     .pop-in {
       animation: popIn 0.22s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
     }
-
     @keyframes popIn {
       0% { transform: scale(0.45); opacity: 0; }
       100% { transform: scale(1); opacity: 1; }
     }
 
-    /* Active player's oldest piece (vanishes on VERY NEXT click) */
+    /* Oldest piece dimming & pulse */
     .cell.fading-active-x {
-      border: 2px dashed rgba(0, 240, 255, 0.85);
-      box-shadow: inset 0 0 14px rgba(0, 240, 255, 0.16);
+      border: 2px dashed rgba(0, 245, 255, 0.9);
+      box-shadow: inset 0 0 14px rgba(0, 245, 255, 0.18);
     }
     .cell.fading-active-o {
-      border: 2px dashed rgba(255, 0, 212, 0.85);
-      box-shadow: inset 0 0 14px rgba(255, 0, 212, 0.16);
+      border: 2px dashed rgba(255, 43, 214, 0.9);
+      box-shadow: inset 0 0 14px rgba(255, 43, 214, 0.18);
     }
     .cell.fading-active-x .piece-svg,
     .cell.fading-active-o .piece-svg {
-      animation: fadePulse 1.15s ease-in-out infinite alternate;
+      animation: fadePulse 1.1s ease-in-out infinite alternate;
+    }
+    .next-out-tag {
+      position: absolute;
+      bottom: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.56rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(6, 7, 11, 0.82);
+      color: var(--gold);
+      pointer-events: none;
+      white-space: nowrap;
     }
 
     @keyframes fadePulse {
-      0% { opacity: 0.22; transform: scale(0.92); }
-      100% { opacity: 0.52; transform: scale(0.98); }
+      0% { opacity: 0.22; transform: scale(0.91); }
+      100% { opacity: 0.54; transform: scale(0.98); }
     }
 
-    /* Inactive player's oldest piece (static subtle fade) */
-    .cell.fading-passive .piece-svg {
-      opacity: 0.55;
-    }
+    .cell.fading-passive .piece-svg { opacity: 0.52; }
 
-    /* Brief vanish ring flash */
+    /* Vanish ring flash */
     .cell.vanish-flash::after {
       content: "";
       position: absolute;
@@ -643,21 +651,18 @@
       pointer-events: none;
       animation: vanishRing 0.45s ease-out forwards;
     }
-
     @keyframes vanishRing {
       0% { transform: scale(0.4); opacity: 0.95; }
       100% { transform: scale(1.25); opacity: 0; }
     }
 
-    /* Win state highlighting */
+    /* Win highlighting */
     .cell.win-cell {
       background: #1d233d;
       border-color: #ffffff;
       box-shadow: 0 0 22px rgba(255, 255, 255, 0.35), inset 0 0 16px rgba(255, 255, 255, 0.15);
     }
-    .cell.dim-loser {
-      opacity: 0.32;
-    }
+    .cell.dim-loser { opacity: 0.32; }
 
     /* Game Controls & Spectators */
     .game-controls {
@@ -682,7 +687,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.06em;
@@ -703,12 +708,10 @@
       font-weight: 700;
       color: var(--text);
     }
-    .spec-chip.next-up {
-      border-color: var(--gold);
-      color: var(--gold);
-    }
+    .spec-chip.next-up { border-color: var(--gold); color: var(--gold); }
+    .spec-chip.me { border-color: var(--cyan); color: var(--cyan); }
 
-    /* Fixed SVG Pointer Arrow Overlay */
+    /* Dynamic SVG Pointer Arrow Overlay */
     #arrow-overlay {
       position: fixed;
       inset: 0;
@@ -722,7 +725,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(3, 4, 10, 0.8);
+      background: rgba(3, 4, 10, 0.82);
       backdrop-filter: blur(5px);
       display: flex;
       align-items: center;
@@ -740,7 +743,7 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 20px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.78);
     }
 
     .modal-header {
@@ -777,7 +780,7 @@
       background: var(--bg);
       border: 1px solid var(--border);
       margin-bottom: 8px;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       line-height: 1.42;
       color: var(--muted);
     }
@@ -837,7 +840,7 @@
     <div class="topbar-actions">
       <button id="btn-sound" class="icon-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
       <button id="btn-help" class="icon-btn" type="button" title="Instructions" aria-label="Instructions">?</button>
-      <button id="btn-settings" class="icon-btn" type="button" title="Settings" aria-label="Settings">⚙</button>
+      <button id="btn-options" class="icon-btn" type="button" title="Options & Settings" aria-label="Options & Settings">⚙</button>
     </div>
   </header>
 
@@ -848,7 +851,7 @@
         <div class="hero-badge">GiiKER-Style Infinite 3-Piece Rules</div>
         <div id="onboard-invite-banner" class="invite-banner hidden"></div>
         <h1>Welcome to <span style="color:var(--cyan)">Infinite</span> <span style="color:var(--magenta)">Tic-Tac-Toe</span></h1>
-        <p class="sub">Each player can only hold <strong>3 pieces</strong> on the board. Placing your 4th piece makes your oldest piece vanish—no draws, pure strategy!</p>
+        <p class="sub">Each player can only keep <strong>3 pieces</strong> on the board. Placing your 4th piece makes your oldest piece vanish—no draws, pure strategy!</p>
 
         <div style="margin-bottom: 14px;">
           <label class="field-label" for="onboard-nick">Your Nickname</label>
@@ -867,9 +870,9 @@
       <div class="card">
         <div class="row" style="justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap;">
           <h2 style="margin-bottom: 0;">Play Online with Friends</h2>
-          <span id="conn-pill" class="status-pill"><span class="status-dot"></span><span id="conn-pill-text">Checking...</span></span>
+          <span id="lobby-conn-pill" class="status-pill"><span class="status-dot"></span><span id="lobby-conn-text">Checking...</span></span>
         </div>
-        <p class="sub" style="margin-bottom: 12px;">Create a room to get a 6-character code &amp; shareable link. Extra friends automatically join the 10-player King-of-the-Hill spectator queue!</p>
+        <p class="sub" style="margin-bottom: 12px;">Rooms stay live over WSS even if you switch apps to share the link. Up to 10 extra friends can join the King-of-the-Hill spectator queue!</p>
         <div class="stack">
           <button id="btn-create-online" class="btn btn-cyan btn-full" type="button">Create Online Room</button>
           <div class="row">
@@ -881,7 +884,7 @@
 
       <div class="card">
         <h2>Play vs AI Bot</h2>
-        <p class="sub" style="margin-bottom: 10px;">Challenge the local browser AI (no API key or internet required). Hard mode simulates the 3-piece vanishing queue.</p>
+        <p class="sub" style="margin-bottom: 10px;">Challenge the local browser AI (zero API keys, works offline). Hard mode simulates the 3-piece vanishing queue.</p>
         <div class="diff-group">
           <button class="diff-btn" data-diff="easy" type="button">Easy</button>
           <button class="diff-btn active" data-diff="medium" type="button">Medium</button>
@@ -892,22 +895,28 @@
 
       <div class="card">
         <h2>Local 2 Players (Pass &amp; Play)</h2>
-        <p class="sub" style="margin-bottom: 10px;">Share one screen with a friend. When online mode is active, a room code is also generated so others can spectate.</p>
+        <p class="sub" style="margin-bottom: 10px;">Share one screen with a friend. When online mode is enabled, a room code is also created so others can spectate.</p>
         <button id="btn-play-local" class="btn btn-magenta btn-full" type="button">Start Local 2P Match</button>
       </div>
     </section>
 
     <!-- VIEW 3: GAME ARENA -->
     <section id="view-game" class="view hidden">
-      <!-- Room Code Bar (Online Rooms Only) -->
+      <!-- Room Code & Live Status Bar -->
       <div id="room-bar" class="room-bar hidden">
-        <div class="room-code-wrap">
-          <span class="room-label">Room Code</span>
-          <span id="room-code-display" class="room-code-val">------</span>
+        <div class="room-bar-top">
+          <div class="room-code-wrap">
+            <span class="room-label">Room</span>
+            <span id="room-code-display" class="room-code-val">------</span>
+          </div>
+          <span id="room-conn-pill" class="status-pill connecting">
+            <span class="status-dot"></span>
+            <span id="room-conn-text">Connecting...</span>
+          </span>
         </div>
         <div class="room-actions">
-          <button id="btn-copy-code" class="btn btn-sm btn-cyan" type="button">Copy Code</button>
-          <button id="btn-share-link" class="btn btn-sm btn-magenta" type="button">
+          <button id="btn-copy-code" class="btn btn-sm btn-cyan" type="button" style="flex:1;">Copy Code</button>
+          <button id="btn-share-link" class="btn btn-sm btn-magenta" type="button" style="flex:1;">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
               <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
@@ -947,7 +956,7 @@
         </div>
       </div>
 
-      <!-- Turn Status Pill -->
+      <!-- Turn / Waiting Banner -->
       <div id="turn-banner" class="turn-banner">X's Turn</div>
 
       <!-- Tutorial Callout Slot ABOVE Board -->
@@ -961,13 +970,14 @@
       <!-- Tutorial Callout Slot BELOW Board -->
       <div id="callout-bottom" class="callout-slot"></div>
 
-      <!-- Match Action Buttons -->
+      <!-- Match Action Controls -->
       <div class="game-controls">
         <button id="btn-next-round" class="btn btn-cyan hidden" type="button">Next Round</button>
-        <button id="btn-leave-match" class="btn btn-danger" type="button">Leave Match</button>
+        <button id="btn-room-options" class="btn" type="button">⚙ Options</button>
+        <button id="btn-leave-match" class="btn btn-danger" type="button">Leave Room</button>
       </div>
 
-      <!-- Spectator Queue Panel (Online Rooms Only) -->
+      <!-- Spectator Queue Panel -->
       <div id="spectator-card" class="spectator-card hidden">
         <div class="spec-header">
           <span>Spectator Queue (King-of-the-Hill)</span>
@@ -984,13 +994,13 @@
   <svg id="arrow-overlay" class="hidden" aria-hidden="true">
     <defs>
       <marker id="arrowhead-x" markerWidth="10" markerHeight="10" refX="7" refY="3.5" orient="auto">
-        <polygon points="0 0, 8 3.5, 0 7" fill="#00f0ff"></polygon>
+        <polygon points="0 0, 8 3.5, 0 7" fill="#00f5ff"></polygon>
       </marker>
       <marker id="arrowhead-o" markerWidth="10" markerHeight="10" refX="7" refY="3.5" orient="auto">
-        <polygon points="0 0, 8 3.5, 0 7" fill="#ff00d4"></polygon>
+        <polygon points="0 0, 8 3.5, 0 7" fill="#ff2bd6"></polygon>
       </marker>
     </defs>
-    <path id="arrow-path" d="" fill="none" stroke="#00f0ff" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="6 4"></path>
+    <path id="arrow-path" d="" fill="none" stroke="#00f5ff" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="6 4"></path>
   </svg>
 
   <!-- MODAL: TUTORIAL PHASE 0 (WIN CONDITION INTRO) -->
@@ -1002,49 +1012,49 @@
       <div class="mini-diagrams">
         <div class="mini-box">
           <svg viewBox="0 0 60 60" width="54" height="54">
-            <rect x="2" y="2" width="16" height="16" rx="3" fill="#161928" stroke="#262b42"/>
-            <rect x="22" y="2" width="16" height="16" rx="3" fill="#161928" stroke="#262b42"/>
-            <rect x="42" y="2" width="16" height="16" rx="3" fill="#161928" stroke="#262b42"/>
-            <rect x="2" y="22" width="16" height="16" rx="3" fill="#003a44" stroke="#00f0ff"/>
-            <rect x="22" y="22" width="16" height="16" rx="3" fill="#003a44" stroke="#00f0ff"/>
-            <rect x="42" y="22" width="16" height="16" rx="3" fill="#003a44" stroke="#00f0ff"/>
-            <rect x="2" y="42" width="16" height="16" rx="3" fill="#161928" stroke="#262b42"/>
-            <rect x="22" y="42" width="16" height="16" rx="3" fill="#161928" stroke="#262b42"/>
-            <rect x="42" y="42" width="16" height="16" rx="3" fill="#161928" stroke="#262b42"/>
+            <rect x="2" y="2" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
+            <rect x="22" y="2" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
+            <rect x="42" y="2" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
+            <rect x="2" y="22" width="16" height="16" rx="3" fill="#003a44" stroke="#00f5ff"/>
+            <rect x="22" y="22" width="16" height="16" rx="3" fill="#003a44" stroke="#00f5ff"/>
+            <rect x="42" y="22" width="16" height="16" rx="3" fill="#003a44" stroke="#00f5ff"/>
+            <rect x="2" y="42" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
+            <rect x="22" y="42" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
+            <rect x="42" y="42" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
           </svg>
           <span>Horizontal</span>
         </div>
         <div class="mini-box">
           <svg viewBox="0 0 60 60" width="54" height="54">
-            <rect x="2" y="2" width="16" height="16" rx="3" fill="#161928" stroke="#262b42"/>
-            <rect x="22" y="2" width="16" height="16" rx="3" fill="#003a44" stroke="#00f0ff"/>
-            <rect x="42" y="2" width="16" height="16" rx="3" fill="#161928" stroke="#262b42"/>
-            <rect x="2" y="22" width="16" height="16" rx="3" fill="#161928" stroke="#262b42"/>
-            <rect x="22" y="22" width="16" height="16" rx="3" fill="#003a44" stroke="#00f0ff"/>
-            <rect x="42" y="22" width="16" height="16" rx="3" fill="#161928" stroke="#262b42"/>
-            <rect x="2" y="42" width="16" height="16" rx="3" fill="#161928" stroke="#262b42"/>
-            <rect x="22" y="42" width="16" height="16" rx="3" fill="#003a44" stroke="#00f0ff"/>
-            <rect x="42" y="42" width="16" height="16" rx="3" fill="#161928" stroke="#262b42"/>
+            <rect x="2" y="2" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
+            <rect x="22" y="2" width="16" height="16" rx="3" fill="#003a44" stroke="#00f5ff"/>
+            <rect x="42" y="2" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
+            <rect x="2" y="22" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
+            <rect x="22" y="22" width="16" height="16" rx="3" fill="#003a44" stroke="#00f5ff"/>
+            <rect x="42" y="22" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
+            <rect x="2" y="42" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
+            <rect x="22" y="42" width="16" height="16" rx="3" fill="#003a44" stroke="#00f5ff"/>
+            <rect x="42" y="42" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
           </svg>
           <span>Vertical</span>
         </div>
         <div class="mini-box">
           <svg viewBox="0 0 60 60" width="54" height="54">
-            <rect x="2" y="2" width="16" height="16" rx="3" fill="#003a44" stroke="#00f0ff"/>
-            <rect x="22" y="2" width="16" height="16" rx="3" fill="#161928" stroke="#262b42"/>
-            <rect x="42" y="2" width="16" height="16" rx="3" fill="#161928" stroke="#262b42"/>
-            <rect x="2" y="22" width="16" height="16" rx="3" fill="#161928" stroke="#262b42"/>
-            <rect x="22" y="22" width="16" height="16" rx="3" fill="#003a44" stroke="#00f0ff"/>
-            <rect x="42" y="22" width="16" height="16" rx="3" fill="#161928" stroke="#262b42"/>
-            <rect x="2" y="42" width="16" height="16" rx="3" fill="#161928" stroke="#262b42"/>
-            <rect x="22" y="42" width="16" height="16" rx="3" fill="#161928" stroke="#262b42"/>
-            <rect x="42" y="42" width="16" height="16" rx="3" fill="#003a44" stroke="#00f0ff"/>
+            <rect x="2" y="2" width="16" height="16" rx="3" fill="#003a44" stroke="#00f5ff"/>
+            <rect x="22" y="2" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
+            <rect x="42" y="2" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
+            <rect x="2" y="22" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
+            <rect x="22" y="22" width="16" height="16" rx="3" fill="#003a44" stroke="#00f5ff"/>
+            <rect x="42" y="22" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
+            <rect x="2" y="42" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
+            <rect x="22" y="42" width="16" height="16" rx="3" fill="#171c2b" stroke="#252c44"/>
+            <rect x="42" y="42" width="16" height="16" rx="3" fill="#003a44" stroke="#00f5ff"/>
           </svg>
           <span>Diagonal</span>
         </div>
       </div>
-      <div class="rule-item" style="border-color: rgba(255, 0, 212, 0.45);">
-        <strong>The Infinite Twist:</strong> You can only have <strong>3 pieces</strong> on the board at once. When you place your 4th piece, your <strong>oldest (dimmed)</strong> piece vanishes!
+      <div class="rule-item" style="border-color: rgba(255, 43, 214, 0.45);">
+        <strong>The Infinite Twist:</strong> You can only hold <strong>3 pieces</strong> on the board at once. When you place your 4th piece, your <strong>oldest (dimmed)</strong> piece vanishes!
       </div>
       <button id="btn-tut-begin" class="btn btn-cyan btn-full" type="button" style="margin-top: 8px;">Begin Guided Match</button>
     </div>
@@ -1054,9 +1064,23 @@
   <div id="modal-tutorial-done" class="modal-backdrop hidden">
     <div class="modal" style="text-align: center;">
       <div class="hero-badge" style="color:var(--success); border-color:rgba(0,230,153,0.45); background:rgba(0,230,153,0.1);">Tutorial Mastered!</div>
-      <h2>Victory! 3-in-a-Row!</h2>
-      <p class="sub">You cycled your pieces, watched both sides' oldest pieces vanish, and claimed the middle column win. You're ready for real matches!</p>
+      <h2>Victory! Diagonal 3-in-a-Row!</h2>
+      <p class="sub">You cycled your pieces, watched both sides' oldest pieces vanish, and claimed the diagonal win. You're ready for real matches!</p>
       <button id="btn-tutorial-to-lobby" class="btn btn-cyan btn-full" type="button">Enter Main Lobby</button>
+    </div>
+  </div>
+
+  <!-- MODAL: POST-LOSS DECISION (UN-DISMISSIBLE, 2 BUTTONS ONLY) -->
+  <div id="modal-loser-decision" class="modal-backdrop hidden">
+    <div class="modal" style="text-align: center;">
+      <div class="hero-badge" style="color:var(--magenta); border-color:rgba(255,43,214,0.5); background:rgba(255,43,214,0.12);">Round Finished</div>
+      <h2 id="loser-modal-title">You Lost!</h2>
+      <p id="loser-modal-sub" class="sub" style="margin-bottom: 16px;">Choose whether to stay in this room or leave.</p>
+      <div class="stack">
+        <button id="btn-loser-stay" class="btn btn-cyan btn-full" type="button">Stay as Spectator</button>
+        <button id="btn-loser-leave" class="btn btn-danger btn-full" type="button">Leave Room</button>
+      </div>
+      <p id="loser-modal-hint" style="margin-top: 10px; font-size: 0.78rem; color: var(--muted);"></p>
     </div>
   </div>
 
@@ -1067,10 +1091,10 @@
         <h2 style="margin-bottom:0;">How to Play</h2>
         <button class="icon-btn" data-close="modal-help" type="button" aria-label="Close">✕</button>
       </div>
-      <div class="rule-item"><strong>1. Goal:</strong> Line up 3 of your pieces horizontally, vertically, or diagonally to win the round.</div>
+      <div class="rule-item"><strong>1. Goal:</strong> Line up 3 of your pieces horizontally, vertically, or diagonally to win.</div>
       <div class="rule-item"><strong>2. Max 3 Pieces:</strong> Each player can only keep 3 pieces on the board. On your 4th move, your 1st (oldest) piece vanishes before the win check.</div>
-      <div class="rule-item"><strong>3. Dimmed Warning:</strong> When you have 3 pieces placed, your oldest piece dims and pulses with a dashed border so you know it disappears on your next move.</div>
-      <div class="rule-item"><strong>4. Online &amp; Spectators:</strong> Share your 6-character Room Code or Share Link. Up to 10 extra friends can spectate in queue—the winner stays on, the loser moves to the back of the line!</div>
+      <div class="rule-item"><strong>3. Dimmed Warning:</strong> When you have 3 pieces placed, your oldest piece pulses with a dashed border and <em>NEXT OUT</em> tag so you know it disappears on your next move.</div>
+      <div class="rule-item"><strong>4. Persistent Rooms &amp; Spectators:</strong> Refreshing or switching apps will never kick you out of a room. Up to 10 spectators can queue—when a round ends, the loser chooses <em>Stay as Spectator</em> or <em>Leave Room</em>.</div>
       <div class="stack" style="margin-top: 12px;">
         <button id="btn-replay-tutorial" class="btn btn-cyan btn-full" type="button">Replay Tutorial Match</button>
         <button class="btn btn-full" data-close="modal-help" type="button">Close</button>
@@ -1078,12 +1102,12 @@
     </div>
   </div>
 
-  <!-- MODAL: SETTINGS (⚙) -->
-  <div id="modal-settings" class="modal-backdrop hidden">
+  <!-- MODAL: OPTIONS & SETTINGS -->
+  <div id="modal-options" class="modal-backdrop hidden">
     <div class="modal">
       <div class="modal-header">
-        <h2 style="margin-bottom:0;">Settings</h2>
-        <button class="icon-btn" data-close="modal-settings" type="button" aria-label="Close">✕</button>
+        <h2 style="margin-bottom:0;">Options &amp; Settings</h2>
+        <button class="icon-btn" data-close="modal-options" type="button" aria-label="Close">✕</button>
       </div>
       <div style="margin-bottom: 12px;">
         <label class="field-label" for="settings-nick">Nickname</label>
@@ -1092,7 +1116,7 @@
       <div class="toggle-row">
         <div>
           <div style="font-weight:800; font-size:0.9rem;">Sound Effects</div>
-          <div style="font-size:0.78rem; color:var(--muted);">Synthesized arcade audio</div>
+          <div style="font-size:0.78rem; color:var(--muted);">Synthesized Web Audio SFX</div>
         </div>
         <button id="btn-toggle-sound-setting" class="btn btn-sm" type="button">ON</button>
       </div>
@@ -1104,35 +1128,49 @@
         <button id="btn-toggle-offline" class="btn btn-sm" type="button">OFF</button>
       </div>
       <div class="stack" style="margin-top: 14px;">
-        <button id="btn-download-offline" class="btn btn-magenta btn-full" type="button">Download Offline Version (.html)</button>
+        <button id="btn-options-help" class="btn btn-full" type="button">Instructions (?)</button>
+        <button id="btn-download-offline" class="btn btn-magenta btn-full" type="button">Download Offline Package (.html)</button>
+        <button id="btn-options-leave-room" class="btn btn-danger btn-full hidden" type="button">Leave Room</button>
         <button id="btn-save-settings" class="btn btn-cyan btn-full" type="button">Save &amp; Close</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: LEAVE MATCH CONFIRMATION -->
+  <!-- MODAL: LEAVE ROOM CONFIRMATION -->
   <div id="modal-leave" class="modal-backdrop hidden">
     <div class="modal" style="text-align: center;">
-      <h2>Leave Match?</h2>
-      <p id="leave-modal-desc" class="sub">Are you sure you want to leave the current match and return to the lobby?</p>
+      <h2>Leave Room?</h2>
+      <p id="leave-modal-desc" class="sub">Are you sure you want to leave this room? You will give up your seat or spectator queue spot.</p>
       <div class="row" style="justify-content: center;">
         <button class="btn" data-close="modal-leave" type="button" style="flex:1;">Stay</button>
-        <button id="btn-confirm-leave" class="btn btn-danger" type="button" style="flex:1;">Leave</button>
+        <button id="btn-confirm-leave" class="btn btn-danger" type="button" style="flex:1;">Leave Room</button>
       </div>
     </div>
   </div>
 
-  <!-- Toast Container -->
+  <!-- Toast Notifications -->
   <div id="toast-wrap" class="toast-wrap" aria-live="polite"></div>
 
   <script>
     (() => {
       'use strict';
 
-      // Set to true automatically when exported via "Download Offline Version"
+      // Flipped to true automatically in downloaded Offline HTML package
       const OFFLINE_LOCKED = false;
-      const STORAGE_KEY = 'infinite_neon_ttt_v2';
-      const PEER_PREFIX = 'inf-neon-ttt-room-';
+
+      // LocalStorage Keys
+      const CLIENT_ID_KEY = 'inttt_client_id_v3';
+      const PREFS_KEY = 'inttt_prefs_v3';
+      const SESSION_KEY = 'inttt_active_session_v3';
+
+      // MQTT over Secure WebSockets (WSS) Brokers with Automatic Failover
+      const BROKERS = [
+        { name: 'EMQX', url: 'wss://broker.emqx.io:8084/mqtt' },
+        { name: 'HiveMQ', url: 'wss://broker.hivemq.com:8884/mqtt' }
+      ];
+      const TOPIC_PREFIX = 'inttt_v3/rooms/';
+      const ROOM_STALE_MS = 24 * 60 * 60 * 1000;
+
       const WIN_LINES = [
         [0, 1, 2], [3, 4, 5], [6, 7, 8],
         [0, 3, 6], [1, 4, 7], [2, 5, 8],
@@ -1141,18 +1179,31 @@
 
       const $ = (id) => document.getElementById(id);
 
-      // Safe localStorage wrapper
+      // Stable Client ID across refreshes & browser restarts
+      function getOrCreateClientId() {
+        try {
+          let id = window.localStorage.getItem(CLIENT_ID_KEY);
+          if (!id) {
+            id = 'p_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+            window.localStorage.setItem(CLIENT_ID_KEY, id);
+          }
+          return id;
+        } catch (_) {
+          return 'p_' + Math.random().toString(36).slice(2, 10);
+        }
+      }
+      const myClientId = getOrCreateClientId();
+
       function loadPrefs() {
         const defaults = {
           onboarded: false,
           nickname: 'Player' + Math.floor(100 + Math.random() * 900),
           sound: true,
           offlineMode: OFFLINE_LOCKED,
-          difficulty: 'medium',
-          clientId: 'u_' + Math.random().toString(36).slice(2, 10)
+          difficulty: 'medium'
         };
         try {
-          const raw = window.localStorage.getItem(STORAGE_KEY);
+          const raw = window.localStorage.getItem(PREFS_KEY);
           if (!raw) return defaults;
           const parsed = JSON.parse(raw);
           return { ...defaults, ...parsed, offlineMode: OFFLINE_LOCKED ? true : !!parsed.offlineMode };
@@ -1160,15 +1211,71 @@
           return defaults;
         }
       }
-
       const prefs = loadPrefs();
       function savePrefs() {
+        try { window.localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (_) {}
+      }
+
+      // Persistent Active Room Session Helpers
+      function loadSavedSession() {
         try {
-          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+          const raw = window.localStorage.getItem(SESSION_KEY);
+          if (!raw) return null;
+          const s = JSON.parse(raw);
+          if (!s || !s.snapshot) return null;
+          return s;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function saveActiveSession() {
+        if (!activeRoom || activeRoom.mode === 'tutorial') return;
+        try {
+          const payload = {
+            roomCode: activeRoom.roomCode,
+            brokerIdx: activeRoom.brokerIdx,
+            mode: activeRoom.mode,
+            isOnline: activeRoom.isOnline,
+            snapshot: activeRoom.state
+          };
+          window.localStorage.setItem(SESSION_KEY, JSON.stringify(payload));
         } catch (_) {}
       }
 
-      // Web Audio API Synthesized Sound Effects (zero external files)
+      function clearActiveSession() {
+        try { window.localStorage.removeItem(SESSION_KEY); } catch (_) {}
+      }
+
+      // Runtime Fallback Loader for MQTT.js (jsDelivr if unpkg failed)
+      let mqttFallbackAttempted = false;
+      function ensureMqttLoaded() {
+        return new Promise((resolve) => {
+          if (OFFLINE_LOCKED || prefs.offlineMode) return resolve(false);
+          if (window.mqtt && typeof window.mqtt.connect === 'function') return resolve(true);
+          let checks = 0;
+          const timer = setInterval(() => {
+            checks += 1;
+            if (window.mqtt && typeof window.mqtt.connect === 'function') {
+              clearInterval(timer);
+              updateLobbyConnUI();
+              resolve(true);
+            } else if (checks === 10 && !mqttFallbackAttempted) {
+              mqttFallbackAttempted = true;
+              const sc = document.createElement('script');
+              sc.src = 'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';
+              sc.async = true;
+              document.head.appendChild(sc);
+            } else if (checks >= 28) {
+              clearInterval(timer);
+              updateLobbyConnUI();
+              resolve(false);
+            }
+          }, 150);
+        });
+      }
+
+      // Web Audio API Synthesized SFX
       const SFX = (() => {
         let ctx = null;
         function getCtx() {
@@ -1198,17 +1305,21 @@
           click: () => tone(520, 0.05, 'triangle', 0.05),
           placeX: () => tone(660, 0.09, 'sine', 0.09),
           placeO: () => tone(440, 0.09, 'sine', 0.09),
-          vanish: () => { tone(320, 0.12, 'sawtooth', 0.05); tone(210, 0.14, 'sine', 0.05, 0.05); },
+          vanish: () => { tone(330, 0.12, 'sawtooth', 0.05); tone(210, 0.14, 'sine', 0.05, 0.05); },
           win: () => {
             tone(523.25, 0.14, 'triangle', 0.09, 0);
             tone(659.25, 0.14, 'triangle', 0.09, 0.1);
             tone(783.99, 0.22, 'triangle', 0.1, 0.2);
             tone(1046.5, 0.3, 'sine', 0.1, 0.32);
+          },
+          lose: () => {
+            tone(340, 0.18, 'sawtooth', 0.06, 0);
+            tone(260, 0.26, 'sawtooth', 0.06, 0.16);
           }
         };
       })();
 
-      // Toast notifications
+      // Toast & Clipboard Helpers
       function showToast(msg, type = 'info') {
         const wrap = $('toast-wrap');
         const el = document.createElement('div');
@@ -1219,11 +1330,20 @@
           el.style.opacity = '0';
           el.style.transition = 'opacity 0.25s';
           setTimeout(() => el.remove(), 260);
-        }, 2600);
+        }, 2700);
       }
 
-      // Clipboard helper (safe in iframes & mobile browsers)
       function copyText(text, successMsg) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast(successMsg || `Copied: ${text}`, 'success');
+          }).catch(() => fallbackCopy(text, successMsg));
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
         const ta = document.createElement('textarea');
         ta.value = text;
         ta.style.position = 'fixed';
@@ -1239,29 +1359,37 @@
         ta.remove();
       }
 
-      // Modal & View Management
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      // Views & Modals
       function showView(id) {
         ['view-onboarding', 'view-lobby', 'view-game'].forEach((v) => {
           $(v).classList.toggle('hidden', v !== id);
         });
         hideTutorialCallout();
       }
-
       function openModal(id) { $(id).classList.remove('hidden'); }
       function closeModal(id) { $(id).classList.add('hidden'); }
 
-      // Invite URL Handling (?room=XXXXXX or #room=XXXXXX)
-      function extractInviteCodeFromUrl() {
+      // Invite URL Extraction (?room=XXXXXX&b=0 or #room=XXXXXX)
+      function extractInviteFromUrl() {
         try {
           const params = new URLSearchParams(window.location.search);
           let raw = params.get('room');
+          let bRaw = params.get('b');
           if (!raw && window.location.hash) {
             const m = window.location.hash.match(/room=([A-Za-z0-9]+)/i);
             if (m) raw = m[1];
+            const mb = window.location.hash.match(/b=([01])/i);
+            if (mb) bRaw = mb[1];
           }
           if (!raw) return null;
-          const clean = raw.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 6);
-          return clean.length >= 4 ? clean : null;
+          const code = raw.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 6);
+          if (code.length < 4) return null;
+          const brokerIdx = (bRaw === '1') ? 1 : 0;
+          return { code, brokerIdx };
         } catch (_) {
           return null;
         }
@@ -1270,23 +1398,25 @@
       function clearInviteFromUrl() {
         try {
           const url = new URL(window.location.href);
-          if (url.searchParams.has('room') || /room=/i.test(url.hash)) {
+          if (url.searchParams.has('room') || url.searchParams.has('b') || /room=/i.test(url.hash)) {
             url.searchParams.delete('room');
+            url.searchParams.delete('b');
             if (/room=/i.test(url.hash)) url.hash = '';
             window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
           }
         } catch (_) {}
       }
 
-      let pendingInviteCode = OFFLINE_LOCKED ? null : extractInviteCodeFromUrl();
+      let pendingInvite = OFFLINE_LOCKED ? null : extractInviteFromUrl();
+      if (pendingInvite) clearInviteFromUrl();
 
       function updateInviteUI() {
         const banner = $('onboard-invite-banner');
-        if (pendingInviteCode) {
-          banner.textContent = `Invited to Room ${pendingInviteCode} — you'll join automatically after setup!`;
+        if (pendingInvite) {
+          banner.textContent = `Invited to Room ${pendingInvite.code} — you'll join automatically after setup!`;
           banner.classList.remove('hidden');
-          $('btn-skip-tutorial').textContent = `I'm Experienced — Join Room ${pendingInviteCode}`;
-          $('btn-tutorial-to-lobby').textContent = `Join Room ${pendingInviteCode}`;
+          $('btn-skip-tutorial').textContent = `I'm Experienced — Join Room ${pendingInvite.code}`;
+          $('btn-tutorial-to-lobby').textContent = `Join Room ${pendingInvite.code}`;
         } else {
           banner.classList.add('hidden');
           $('btn-skip-tutorial').textContent = "I'm Experienced — Skip to Lobby";
@@ -1294,26 +1424,32 @@
         }
       }
 
-      // Online capability check
-      function isOnlineEnabled() {
-        return !OFFLINE_LOCKED && !prefs.offlineMode && typeof window.Peer === 'function';
+      function isOnlineAllowed() {
+        return !OFFLINE_LOCKED && !prefs.offlineMode;
       }
 
-      function updateConnectionUI() {
-        const pill = $('conn-pill');
-        const txt = $('conn-pill-text');
-        const online = isOnlineEnabled();
-        pill.className = 'status-pill ' + (online ? 'online' : 'offline');
-        if (OFFLINE_LOCKED || prefs.offlineMode) {
+      function updateLobbyConnUI() {
+        const pill = $('lobby-conn-pill');
+        const txt = $('lobby-conn-text');
+        const hasMqtt = !!(window.mqtt && typeof window.mqtt.connect === 'function');
+        const allowed = isOnlineAllowed();
+
+        if (!allowed) {
+          pill.className = 'status-pill connecting';
           txt.textContent = 'Offline Mode';
-        } else if (typeof window.Peer === 'function') {
+        } else if (hasMqtt) {
+          pill.className = 'status-pill live';
           txt.textContent = 'Online Ready';
         } else {
+          pill.className = 'status-pill error';
           txt.textContent = 'Offline (No Network)';
         }
-        $('btn-create-online').disabled = !online;
-        $('btn-join-online').disabled = !online;
-        $('input-join-code').disabled = !online;
+
+        const canOnline = allowed && hasMqtt;
+        $('btn-create-online').disabled = !canOnline;
+        $('btn-join-online').disabled = !canOnline;
+        $('input-join-code').disabled = !canOnline;
+
         $('btn-sound').textContent = prefs.sound ? '🔊' : '🔇';
         $('btn-sound').classList.toggle('muted', !prefs.sound);
         $('btn-toggle-sound-setting').textContent = prefs.sound ? 'ON' : 'OFF';
@@ -1324,7 +1460,14 @@
         }
       }
 
-      // Inline SVG Piece Generators
+      function setRoomConnBadge(status, label) {
+        const pill = $('room-conn-pill');
+        const txt = $('room-conn-text');
+        pill.className = `status-pill ${status}`;
+        txt.textContent = label;
+      }
+
+      // Inline SVG Pieces
       function svgX() {
         return `<svg class="piece-svg piece-x" viewBox="0 0 100 100" fill="none" stroke-width="13" stroke-linecap="round">
           <line x1="22" y1="22" x2="78" y2="78" />
@@ -1338,24 +1481,46 @@
         </svg>`;
       }
 
-      // Core Game State & Pure Helpers
-      function createInitialGameData(mode, nameX, nameO) {
+      // Room Code Generator (excludes 0, O, 1, I)
+      function generateRoomCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let out = '';
+        for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+        return out;
+      }
+
+      // Core Room State Schema
+      function createInitialRoomState(roomCode, brokerIdx, mode, botDiff) {
+        const pX = { id: myClientId, name: prefs.nickname, isBot: false, score: 0 };
+        let pO = null;
+        if (mode === 'bot') {
+          pO = { id: 'BOT', name: `Neon Bot (${botDiff.toUpperCase()})`, isBot: true, score: 0 };
+        } else if (mode === 'local') {
+          pO = { id: 'LOCAL_O', name: 'Player 2', isBot: false, score: 0 };
+        } else if (mode === 'tutorial') {
+          pO = { id: 'TUT_BOT', name: 'Tutorial Bot', isBot: true, score: 0 };
+        }
         return {
-          mode, // 'online' | 'bot' | 'local' | 'tutorial'
+          v: 1,
+          roomCode,
+          brokerIdx,
+          mode,
+          botDiff: botDiff || 'medium',
+          updatedAt: Date.now(),
+          players: { X: pX, O: pO },
+          spectators: [],
           board: Array(9).fill(null),
           movesX: [],
           movesO: [],
-          turn: 'X',
-          starter: 'X',
+          currentPlayer: 'X',
+          startingPlayer: 'X',
           winner: null,
-          winLine: null,
-          scores: { X: 0, O: 0 },
-          playerX: { uid: prefs.clientId, name: nameX || prefs.nickname },
-          playerO: { uid: mode === 'online' ? null : (mode === 'bot' || mode === 'tutorial' ? 'BOT' : 'LOCAL_O'), name: nameO || (mode === 'online' ? 'Waiting for friend...' : (mode === 'bot' ? 'Neon Bot' : 'Player 2')) },
-          spectators: [], // [{ uid, name }] max 10
+          winningLine: null,
           lastMoveIndex: -1,
           lastVanishedIndex: -1,
-          round: 1
+          awaitingLoserDecision: null,
+          roundId: 1,
+          closed: false
         };
       }
 
@@ -1369,34 +1534,55 @@
         return null;
       }
 
-      function applyMoveToData(data, idx) {
-        if (data.winner || data.board[idx] !== null) return false;
-        const p = data.turn;
-        const q = p === 'X' ? data.movesX : data.movesO;
+      function applyMoveToState(st, idx) {
+        if (st.winner || st.board[idx] !== null) return false;
+        const p = st.currentPlayer;
+        const q = p === 'X' ? st.movesX : st.movesO;
 
-        data.board[idx] = p;
+        st.board[idx] = p;
         q.push(idx);
-        data.lastMoveIndex = idx;
-        data.lastVanishedIndex = -1;
+        st.lastMoveIndex = idx;
+        st.lastVanishedIndex = -1;
 
         if (q.length > 3) {
           const removed = q.shift();
-          data.board[removed] = null;
-          data.lastVanishedIndex = removed;
+          st.board[removed] = null;
+          st.lastVanishedIndex = removed;
         }
 
-        const win = checkWinBoard(data.board);
+        const win = checkWinBoard(st.board);
         if (win) {
-          data.winner = win.winner;
-          data.winLine = win.line;
-          data.scores[win.winner] += 1;
+          st.winner = win.winner;
+          st.winningLine = win.line;
+          const winSym = win.winner;
+          const loseSym = winSym === 'X' ? 'O' : 'X';
+          if (st.players[winSym]) st.players[winSym].score += 1;
+
+          // Trigger Post-Loss Decision unless Tutorial or Bot lost
+          const loserObj = st.players[loseSym];
+          const winnerObj = st.players[winSym];
+          if (st.mode !== 'tutorial' && loserObj && !loserObj.isBot) {
+            st.awaitingLoserDecision = {
+              loserId: loserObj.id,
+              loserSymbol: loseSym,
+              loserName: loserObj.name,
+              winnerSymbol: winSym,
+              winnerName: winnerObj ? winnerObj.name : `Player ${winSym}`,
+              roundId: st.roundId
+            };
+          } else {
+            st.awaitingLoserDecision = null;
+          }
         } else {
-          data.turn = p === 'X' ? 'O' : 'X';
+          st.currentPlayer = p === 'X' ? 'O' : 'X';
         }
+
+        st.v += 1;
+        st.updatedAt = Date.now();
         return true;
       }
 
-      // Local AI Bot (Easy / Medium / Hard with 3-piece queue Minimax)
+      // Local AI Bot (Minimax with Alpha-Beta + 3-Piece Queue Simulation)
       function simulateMove(board, mX, mO, idx, player) {
         const nb = board.slice();
         const nx = mX.slice();
@@ -1442,167 +1628,789 @@
         }
       }
 
-      function chooseBotMove(data, diff) {
+      function chooseBotMove(st, diff) {
         const empties = [];
-        for (let i = 0; i < 9; i++) if (data.board[i] === null) empties.push(i);
+        for (let i = 0; i < 9; i++) if (st.board[i] === null) empties.push(i);
         if (!empties.length) return -1;
 
         if (diff === 'easy' && Math.random() < 0.55) {
           return empties[Math.floor(Math.random() * empties.length)];
         }
-
-        // Immediate win check
         for (const idx of empties) {
-          const sim = simulateMove(data.board, data.movesX, data.movesO, idx, 'O');
+          const sim = simulateMove(st.board, st.movesX, st.movesO, idx, 'O');
           if (checkWinBoard(sim.board)?.winner === 'O') return idx;
         }
-
-        // Immediate block check
         for (const idx of empties) {
-          const sim = simulateMove(data.board, data.movesX, data.movesO, idx, 'X');
+          const sim = simulateMove(st.board, st.movesX, st.movesO, idx, 'X');
           if (checkWinBoard(sim.board)?.winner === 'X') return idx;
         }
-
         if (diff === 'medium' && Math.random() < 0.35) {
           return empties[Math.floor(Math.random() * empties.length)];
         }
 
-        // Minimax lookahead
         let bestScore = -Infinity;
         let bestMoves = [];
         for (const idx of empties) {
-          const sim = simulateMove(data.board, data.movesX, data.movesO, idx, 'O');
+          const sim = simulateMove(st.board, st.movesX, st.movesO, idx, 'O');
           const score = minimax(sim.board, sim.movesX, sim.movesO, 0, false, -Infinity, Infinity);
-          if (score > bestScore) {
-            bestScore = score;
-            bestMoves = [idx];
-          } else if (score === bestScore) {
-            bestMoves.push(idx);
-          }
+          if (score > bestScore) { bestScore = score; bestMoves = [idx]; }
+          else if (score === bestScore) { bestMoves.push(idx); }
         }
         return bestMoves[Math.floor(Math.random() * bestMoves.length)];
       }
 
-      // Choreographed 6-Turn Tutorial Sequence (verified 0 premature wins, >4 steps each side)
-      // M1: X->0, O->4
-      // M2: X->8, O->2
-      // M3: X->6, O->3
-      // M4: X->1 (0 vanishes), O->5 (4 vanishes)
-      // M5: X->4 (8 vanishes), O->0 (2 vanishes)
-      // M6: X->7 (6 vanishes) -> X=[1,4,7] WIN!
+      // ================================================================
+      // VERIFIED 6-TURN CHOREOGRAPHED TUTORIAL (X wins on Move 6: 0-4-8)
+      // M1: X->1 | O->3
+      // M2: X->6 | O->5
+      // M3: X->2 | O->7
+      // M4: X->0 (1 vanishes) | O->1 (3 vanishes)
+      // M5: X->4 (6 vanishes) | O->3 (5 vanishes)
+      // M6: X->8 (2 vanishes) -> X=[0,4,8] DIAGONAL WIN!
+      // ================================================================
       const TUTORIAL_STEPS = [
         {
-          target: 0,
-          botMove: 4,
-          msg: 'Step 1: Tap the glowing top-left square to place your first X.',
-          xCallout: null,
-          oCallout: null
-        },
-        {
-          target: 8,
-          botMove: 2,
-          msg: 'Step 2: Tap the bottom-right square to place your 2nd X.',
+          target: 1,
+          botMove: 3,
+          msg: 'Step 1: Tap the glowing top-middle square to place your 1st X.',
           xCallout: null,
           oCallout: null
         },
         {
           target: 6,
-          botMove: 3,
-          msg: 'Step 3: Tap the bottom-left square to place your 3rd X. Watch what happens next!',
+          botMove: 5,
+          msg: 'Step 2: Tap the bottom-left square to place your 2nd X.',
           xCallout: null,
           oCallout: null
         },
         {
-          target: 1,
-          botMove: 5,
-          msg: 'Step 4: Tap the top-middle square to place your 4th X and see your oldest X vanish!',
+          target: 2,
+          botMove: 7,
+          msg: 'Step 3: Tap the top-right square for your 3rd X. Watch what happens when you hit 3 pieces!',
+          xCallout: null,
+          oCallout: null
+        },
+        {
+          target: 0,
+          botMove: 1,
+          msg: 'Step 4: Tap top-left (square 1) to place your 4th X and watch your oldest X vanish!',
           xCallout: {
-            cell: 0,
+            cell: 1,
             theme: 'x',
-            title: 'Your Oldest X Will Vanish!',
-            text: 'You already have 3 X\'s on the board. Placing your 4th X at top-middle will make this dimmed X disappear!'
+            title: 'Your Oldest X Is About to Fade!',
+            text: 'You already have 3 X\'s on the board. Placing your 4th X at top-left will make this dimmed X disappear!'
           },
           oCallout: {
-            cell: 4,
+            cell: 3,
             theme: 'o',
             title: 'Bot\'s Oldest O Will Vanish!',
-            text: 'Now the Bot has 3 O\'s! Its next move will make this dimmed center O disappear, opening the center square.'
+            text: 'Watch the Bot\'s fading O on the left — its 4th move will make this O disappear!'
           }
         },
         {
           target: 4,
-          botMove: 0,
-          msg: 'Step 5: The center square is now open! Tap the center to claim it.',
-          xCallout: {
-            cell: 8,
-            theme: 'x',
-            title: 'Next Piece to Fade',
-            text: 'Your oldest X is now at bottom-right. Taking the center will make this X vanish!'
-          },
-          oCallout: {
-            cell: 2,
-            theme: 'o',
-            title: 'Bot Cycling Pieces',
-            text: 'The Bot\'s top-right O is its oldest piece and will vanish as it places its next O.'
-          }
-        },
-        {
-          target: 7,
-          botMove: null,
-          msg: 'Step 6 (Winning Move!): Tap the bottom-middle square to connect 3 in a row!',
+          botMove: 3,
+          msg: 'Step 5: Tap the center square to set up your diagonal trap!',
           xCallout: {
             cell: 6,
             theme: 'x',
-            title: 'Final Cycle for the Win!',
-            text: 'This bottom-left X will vanish—and your new X at bottom-middle completes the middle column (3-in-a-row)!'
+            title: 'Next Piece to Vanish',
+            text: 'Now your bottom-left X is your oldest piece. Placing X in the center will make this X disappear!'
+          },
+          oCallout: {
+            cell: 5,
+            theme: 'o',
+            title: 'Bot Cycling Its Pieces',
+            text: 'The Bot\'s middle-right O is its oldest piece and will vanish as it places its 5th O.'
+          }
+        },
+        {
+          target: 8,
+          botMove: null,
+          msg: 'Step 6 (Winning Move!): Tap bottom-right to complete the diagonal 3-in-a-row!',
+          xCallout: {
+            cell: 2,
+            theme: 'x',
+            title: 'Final Cycle for Victory!',
+            text: 'Your top-right X will vanish, leaving top-left & center — tap bottom-right for a diagonal 3-in-a-row win!'
           },
           oCallout: null
         }
       ];
 
-      let activeMatch = null;
+      // Active Runtime State
+      let activeRoom = null; // { roomCode, brokerIdx, mode, isOnline, state, joinedAt }
+      let mqttClient = null;
       let tutState = null;
       let activeArrowConfig = null;
       let botTimer = null;
 
-      // PeerJS Networking State
-      let peer = null;
-      let hostConns = new Map(); // uid -> DataConnection
-      let guestConn = null;
-
-      function generateRoomCode() {
-        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-        let out = '';
-        for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
-        return out;
+      function disconnectMqtt() {
+        if (mqttClient) {
+          try { mqttClient.end(true); } catch (_) {}
+          mqttClient = null;
+        }
       }
 
-      function destroyPeer() {
-        if (guestConn) { try { guestConn.close(); } catch (_) {} guestConn = null; }
-        hostConns.forEach((c) => { try { c.close(); } catch (_) {} });
-        hostConns.clear();
-        if (peer) { try { peer.destroy(); } catch (_) {} peer = null; }
-      }
-
-      function cleanupMatch() {
+      function cleanupLocalTimers() {
         if (botTimer) { clearTimeout(botTimer); botTimer = null; }
-        destroyPeer();
-        activeMatch = null;
-        tutState = null;
         hideTutorialCallout();
       }
 
-      function broadcastState() {
-        if (!activeMatch || !activeMatch.isHost) return;
-        const payload = { type: 'STATE', data: activeMatch.data };
-        hostConns.forEach((conn) => {
-          if (conn && conn.open) {
-            try { conn.send(payload); } catch (_) {}
+      // Connect to an MQTT WSS Broker with Timeout
+      function connectBroker(brokerIdx, timeoutMs = 5000) {
+        return new Promise((resolve, reject) => {
+          if (!window.mqtt || typeof window.mqtt.connect !== 'function') {
+            return reject(new Error('MQTT library not loaded'));
           }
+          const broker = BROKERS[brokerIdx] || BROKERS[0];
+          const client = window.mqtt.connect(broker.url, {
+            clientId: 'inttt_' + myClientId + '_' + Math.random().toString(36).slice(2, 6),
+            clean: true,
+            connectTimeout: timeoutMs,
+            reconnectPeriod: 2500,
+            keepalive: 30
+          });
+
+          let settled = false;
+          const timer = setTimeout(() => {
+            if (!settled) {
+              settled = true;
+              try { client.end(true); } catch (_) {}
+              reject(new Error('Broker timeout'));
+            }
+          }, timeoutMs);
+
+          client.once('connect', () => {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              resolve(client);
+            }
+          });
+
+          client.once('error', (err) => {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              try { client.end(true); } catch (_) {}
+              reject(err || new Error('Broker error'));
+            }
+          });
         });
       }
 
-      // Tutorial Floating Callout + Dynamic Curved SVG Pointer Arrow
+      async function connectWithFailover(preferredIdx = 0) {
+        const order = preferredIdx === 1 ? [1, 0] : [0, 1];
+        for (const idx of order) {
+          try {
+            const client = await connectBroker(idx, 5000);
+            return { client, brokerIdx: idx };
+          } catch (_) {}
+        }
+        throw new Error('All WSS brokers unreachable');
+      }
+
+      function publishRoomState(st) {
+        if (!activeRoom) return;
+        saveActiveSession();
+        if (!activeRoom.isOnline || !mqttClient || !mqttClient.connected) return;
+        const topic = TOPIC_PREFIX + activeRoom.roomCode + '/state';
+        try {
+          mqttClient.publish(topic, JSON.stringify(st), { qos: 1, retain: true });
+        } catch (_) {}
+      }
+
+      function attachRoomMqttListeners(client, roomCode) {
+        const topic = TOPIC_PREFIX + roomCode + '/state';
+
+        client.on('connect', () => {
+          setRoomConnBadge('live', 'Live');
+          client.subscribe(topic, { qos: 1 });
+        });
+
+        client.on('reconnect', () => {
+          setRoomConnBadge('connecting', 'Reconnecting...');
+        });
+
+        client.on('offline', () => {
+          setRoomConnBadge('error', 'Reconnecting...');
+        });
+
+        client.on('message', (msgTopic, payload) => {
+          if (msgTopic !== topic || !activeRoom || activeRoom.roomCode !== roomCode) return;
+          try {
+            const incoming = JSON.parse(payload.toString());
+            if (!incoming || typeof incoming.v !== 'number') return;
+            handleIncomingRoomState(incoming);
+          } catch (_) {}
+        });
+      }
+
+      function isMyClientInState(st) {
+        if (st.players.X && st.players.X.id === myClientId) return true;
+        if (st.players.O && st.players.O.id === myClientId) return true;
+        return st.spectators.some((s) => s.id === myClientId);
+      }
+
+      function handleIncomingRoomState(incoming) {
+        if (!activeRoom) return;
+        const local = activeRoom.state;
+
+        // Ignore older revisions
+        if (incoming.v < local.v) return;
+        if (incoming.v === local.v && incoming.updatedAt <= local.updatedAt) return;
+
+        // If room was explicitly closed by the last player
+        if (incoming.closed) {
+          showToast('This room has been closed.', 'info');
+          leaveRoomLocalOnly();
+          return;
+        }
+
+        // Race-condition guard: if we just joined (<4s ago) and simultaneous join overwrote us, re-insert ourselves
+        if (!isMyClientInState(incoming) && (Date.now() - (activeRoom.joinedAt || 0) < 4000)) {
+          const patched = JSON.parse(JSON.stringify(incoming));
+          if (patched.mode === 'online' && !patched.players.O) {
+            patched.players.O = { id: myClientId, name: prefs.nickname, isBot: false, score: 0 };
+          } else if (patched.mode === 'online' && !patched.players.X) {
+            patched.players.X = { id: myClientId, name: prefs.nickname, isBot: false, score: 0 };
+          } else if (patched.spectators.length < 10) {
+            patched.spectators.push({ id: myClientId, name: prefs.nickname });
+          }
+          patched.v += 1;
+          patched.updatedAt = Date.now();
+          activeRoom.state = patched;
+          publishRoomState(patched);
+          renderGame();
+          return;
+        }
+
+        // Sound effects for remote moves
+        if (incoming.lastMoveIndex !== local.lastMoveIndex && incoming.lastMoveIndex !== -1) {
+          const movedPiece = incoming.board[incoming.lastMoveIndex];
+          if (movedPiece === 'X') SFX.placeX(); else SFX.placeO();
+          if (incoming.lastVanishedIndex !== -1) SFX.vanish();
+        }
+        if (incoming.winner && !local.winner) {
+          const mySym = getMyPlayerSymbol(incoming);
+          if (mySym && mySym !== incoming.winner) SFX.lose();
+          else SFX.win();
+        }
+
+        activeRoom.state = incoming;
+        saveActiveSession();
+        renderGame();
+      }
+
+      // Visibility & Online Re-Sync (when returning from WhatsApp / sleep)
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && activeRoom && activeRoom.isOnline && mqttClient) {
+          const topic = TOPIC_PREFIX + activeRoom.roomCode + '/state';
+          if (mqttClient.connected) {
+            mqttClient.subscribe(topic, { qos: 1 });
+          } else {
+            setRoomConnBadge('connecting', 'Reconnecting...');
+            try { mqttClient.reconnect(); } catch (_) {}
+          }
+        }
+      });
+
+      window.addEventListener('online', () => {
+        updateLobbyConnUI();
+        if (activeRoom && activeRoom.isOnline && mqttClient && !mqttClient.connected) {
+          setRoomConnBadge('connecting', 'Reconnecting...');
+          try { mqttClient.reconnect(); } catch (_) {}
+        }
+      });
+
+      // ================================================================
+      // CREATE / JOIN / RESTORE ROOM FLOWS
+      // ================================================================
+      async function createRoom(mode) {
+        cleanupLocalTimers();
+        disconnectMqtt();
+
+        const botDiff = prefs.difficulty || 'medium';
+        const code = generateRoomCode();
+        const wantOnline = isOnlineAllowed();
+
+        if (!wantOnline) {
+          const st = createInitialRoomState(code, 0, mode, botDiff);
+          activeRoom = { roomCode: code, brokerIdx: 0, mode, isOnline: false, state: st, joinedAt: Date.now() };
+          saveActiveSession();
+          showView('view-game');
+          renderGame();
+          return;
+        }
+
+        const ready = await ensureMqttLoaded();
+        if (!ready) {
+          if (mode === 'online') {
+            showToast('Unable to load online service. Check your connection.', 'error');
+            return;
+          }
+          // Bot/Local fallback to offline seamlessly
+          const st = createInitialRoomState(code, 0, mode, botDiff);
+          activeRoom = { roomCode: code, brokerIdx: 0, mode, isOnline: false, state: st, joinedAt: Date.now() };
+          saveActiveSession();
+          showView('view-game');
+          renderGame();
+          return;
+        }
+
+        const st = createInitialRoomState(code, 0, mode, botDiff);
+        activeRoom = { roomCode: code, brokerIdx: 0, mode, isOnline: true, state: st, joinedAt: Date.now() };
+        saveActiveSession();
+        showView('view-game');
+        setRoomConnBadge('connecting', 'Connecting...');
+        renderGame();
+
+        try {
+          const { client, brokerIdx } = await connectWithFailover(0);
+          mqttClient = client;
+          activeRoom.brokerIdx = brokerIdx;
+          activeRoom.state.brokerIdx = brokerIdx;
+          attachRoomMqttListeners(client, code);
+
+          const topic = TOPIC_PREFIX + code + '/state';
+          client.subscribe(topic, { qos: 1 }, () => {
+            publishRoomState(activeRoom.state);
+            setRoomConnBadge('live', 'Live');
+            showToast(`Room ${code} is Live!`, 'success');
+          });
+        } catch (_) {
+          setRoomConnBadge('error', 'Offline');
+          if (mode === 'online') {
+            showToast('Could not reach online servers. Try again.', 'error');
+          }
+        }
+      }
+
+      function probeBrokerForRoom(brokerIdx, code, waitMs = 4000) {
+        return new Promise(async (resolve) => {
+          let client = null;
+          try {
+            client = await connectBroker(brokerIdx, 4500);
+          } catch (_) {
+            return resolve(null);
+          }
+
+          const topic = TOPIC_PREFIX + code + '/state';
+          let settled = false;
+          const timer = setTimeout(() => {
+            if (!settled) {
+              settled = true;
+              try { client.end(true); } catch (_) {}
+              resolve(null);
+            }
+          }, waitMs);
+
+          client.on('message', (t, payload) => {
+            if (t !== topic || settled) return;
+            try {
+              const st = JSON.parse(payload.toString());
+              const isFresh = st && !st.closed && (Date.now() - (st.updatedAt || 0) < ROOM_STALE_MS);
+              settled = true;
+              clearTimeout(timer);
+              if (isFresh) {
+                resolve({ client, state: st, brokerIdx });
+              } else {
+                try { client.end(true); } catch (_) {}
+                resolve(null);
+              }
+            } catch (_) {}
+          });
+
+          client.subscribe(topic, { qos: 1 });
+        });
+      }
+
+      async function joinRoomByCode(explicitCode, preferredBrokerIdx = 0) {
+        const raw = typeof explicitCode === 'string' ? explicitCode : $('input-join-code').value;
+        const code = raw.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 6);
+        if (code.length < 4) {
+          showToast('Enter a valid 6-character Room Code.', 'error');
+          return;
+        }
+        if (!isOnlineAllowed()) {
+          showToast('Disable Offline Mode in Settings to join online rooms.', 'error');
+          return;
+        }
+
+        SFX.click();
+        showToast(`Searching for Room ${code}...`, 'info');
+        const ready = await ensureMqttLoaded();
+        if (!ready) {
+          showToast('Online service unavailable. Check your internet.', 'error');
+          return;
+        }
+
+        const order = preferredBrokerIdx === 1 ? [1, 0] : [0, 1];
+        let found = null;
+        for (const bIdx of order) {
+          found = await probeBrokerForRoom(bIdx, code, 4000);
+          if (found) break;
+        }
+
+        if (!found) {
+          $('input-join-code').value = code;
+          showToast(`Room "${code}" not found or has closed.`, 'error');
+          return;
+        }
+
+        const { client, state, brokerIdx } = found;
+        let mutated = false;
+
+        if (!isMyClientInState(state)) {
+          if (state.mode === 'online' && !state.players.O) {
+            state.players.O = { id: myClientId, name: prefs.nickname, isBot: false, score: 0 };
+            mutated = true;
+          } else if (state.mode === 'online' && !state.players.X) {
+            state.players.X = { id: myClientId, name: prefs.nickname, isBot: false, score: 0 };
+            mutated = true;
+          } else if (state.spectators.length < 10) {
+            state.spectators.push({ id: myClientId, name: prefs.nickname });
+            mutated = true;
+          } else {
+            try { client.end(true); } catch (_) {}
+            showToast('Room is full (2 players + max 10 spectators).', 'error');
+            return;
+          }
+        }
+
+        cleanupLocalTimers();
+        disconnectMqtt();
+        mqttClient = client;
+
+        if (mutated) {
+          state.v += 1;
+          state.updatedAt = Date.now();
+        }
+
+        activeRoom = {
+          roomCode: code,
+          brokerIdx,
+          mode: state.mode,
+          isOnline: true,
+          state,
+          joinedAt: Date.now()
+        };
+
+        attachRoomMqttListeners(client, code);
+        if (mutated) publishRoomState(state);
+        else saveActiveSession();
+
+        $('input-join-code').value = '';
+        showView('view-game');
+        setRoomConnBadge('live', 'Live');
+        renderGame();
+        showToast(`Joined Room ${code}!`, 'success');
+      }
+
+      // Restore Saved Session on Page Load / Refresh
+      async function restoreSavedSession(saved) {
+        activeRoom = {
+          roomCode: saved.roomCode,
+          brokerIdx: saved.brokerIdx || 0,
+          mode: saved.mode,
+          isOnline: !!saved.isOnline,
+          state: saved.snapshot,
+          joinedAt: 0
+        };
+
+        showView('view-game');
+        renderGame();
+
+        if (!activeRoom.isOnline || !isOnlineAllowed()) {
+          return;
+        }
+
+        setRoomConnBadge('connecting', 'Syncing room...');
+        const ready = await ensureMqttLoaded();
+        if (!ready) {
+          setRoomConnBadge('error', 'Offline');
+          return;
+        }
+
+        try {
+          const { client, brokerIdx } = await connectWithFailover(activeRoom.brokerIdx);
+          mqttClient = client;
+          activeRoom.brokerIdx = brokerIdx;
+          const topic = TOPIC_PREFIX + activeRoom.roomCode + '/state';
+
+          let gotRetained = false;
+          client.on('message', (t, payload) => {
+            if (t !== topic || !activeRoom) return;
+            gotRetained = true;
+            try {
+              const incoming = JSON.parse(payload.toString());
+              if (incoming && typeof incoming.v === 'number') {
+                if (incoming.v > activeRoom.state.v) {
+                  handleIncomingRoomState(incoming);
+                } else if (incoming.v < activeRoom.state.v) {
+                  publishRoomState(activeRoom.state);
+                }
+              }
+            } catch (_) {}
+          });
+
+          attachRoomMqttListeners(client, activeRoom.roomCode);
+          client.subscribe(topic, { qos: 1 }, () => {
+            setRoomConnBadge('live', 'Live');
+            // If broker lost retention, republish our snapshot after 1.5s to keep room alive
+            setTimeout(() => {
+              if (!gotRetained && activeRoom && activeRoom.isOnline && mqttClient && mqttClient.connected) {
+                publishRoomState(activeRoom.state);
+              }
+            }, 1500);
+          });
+        } catch (_) {
+          setRoomConnBadge('error', 'Reconnecting...');
+        }
+      }
+
+      // ================================================================
+      // EXPLICIT EXIT & POST-LOSS DECISION LOGIC
+      // ================================================================
+      function getMyPlayerSymbol(st) {
+        if (st.players.X && st.players.X.id === myClientId) return 'X';
+        if (st.players.O && st.players.O.id === myClientId) return 'O';
+        return null;
+      }
+
+      function resetRoundFields(st, alternateStarter = true) {
+        if (alternateStarter) {
+          st.startingPlayer = st.startingPlayer === 'X' ? 'O' : 'X';
+        }
+        st.board = Array(9).fill(null);
+        st.movesX = [];
+        st.movesO = [];
+        st.currentPlayer = st.startingPlayer;
+        st.winner = null;
+        st.winningLine = null;
+        st.lastMoveIndex = -1;
+        st.lastVanishedIndex = -1;
+        st.awaitingLoserDecision = null;
+        st.roundId += 1;
+      }
+
+      function leaveRoomLocalOnly() {
+        clearActiveSession();
+        cleanupLocalTimers();
+        disconnectMqtt();
+        activeRoom = null;
+        closeModal('modal-loser-decision');
+        closeModal('modal-leave');
+        closeModal('modal-options');
+        showView('view-lobby');
+      }
+
+      function executeExplicitLeaveRoom() {
+        if (!activeRoom) { leaveRoomLocalOnly(); return; }
+        const st = activeRoom.state;
+
+        if (activeRoom.mode !== 'tutorial') {
+          const mySym = getMyPlayerSymbol(st);
+          if (mySym) {
+            if (st.spectators.length > 0) {
+              const nextP = st.spectators.shift();
+              st.players[mySym] = { id: nextP.id, name: nextP.name, isBot: false, score: 0 };
+              resetRoundFields(st, false);
+              st.startingPlayer = 'X';
+              st.currentPlayer = 'X';
+            } else {
+              st.players[mySym] = null;
+              resetRoundFields(st, false);
+            }
+          } else {
+            const idx = st.spectators.findIndex((s) => s.id === myClientId);
+            if (idx !== -1) st.spectators.splice(idx, 1);
+          }
+
+          // Check if any human remains in the room
+          const hasHumanX = !!(st.players.X && !st.players.X.isBot);
+          const hasHumanO = !!(st.players.O && !st.players.O.isBot && st.players.O.id !== 'LOCAL_O');
+          const hasSpecs = st.spectators.length > 0;
+          if (!hasHumanX && !hasHumanO && !hasSpecs) {
+            st.closed = true;
+          }
+
+          st.v += 1;
+          st.updatedAt = Date.now();
+          publishRoomState(st);
+        }
+
+        // Brief delay so MQTT publish flushes before disconnecting
+        setTimeout(() => {
+          leaveRoomLocalOnly();
+          showToast('Left the room.', 'info');
+        }, 120);
+      }
+
+      function handleLoserStayAsSpectator() {
+        if (!activeRoom) return;
+        const st = activeRoom.state;
+        const dec = st.awaitingLoserDecision;
+        if (!dec) return;
+
+        SFX.click();
+        closeModal('modal-loser-decision');
+
+        if (st.spectators.length > 0) {
+          // Move loser to end of spectator queue, promote spectators[0] into loser's seat
+          const loserSym = dec.loserSymbol;
+          const loserPlayer = st.players[loserSym];
+          const nextChallenger = st.spectators.shift();
+
+          if (loserPlayer && !loserPlayer.isBot && loserPlayer.id !== 'LOCAL_O') {
+            st.spectators.push({ id: loserPlayer.id, name: loserPlayer.name });
+          }
+
+          st.players[loserSym] = { id: nextChallenger.id, name: nextChallenger.name, isBot: false, score: 0 };
+          resetRoundFields(st, true);
+        } else {
+          // No spectators waiting -> continue playing rematch with alternated starter
+          resetRoundFields(st, true);
+        }
+
+        st.v += 1;
+        st.updatedAt = Date.now();
+        publishRoomState(st);
+        renderGame();
+        maybeTriggerBotTurn();
+      }
+
+      function startNextRoundWhenBotLost() {
+        if (!activeRoom) return;
+        const st = activeRoom.state;
+        SFX.click();
+        resetRoundFields(st, true);
+        st.v += 1;
+        st.updatedAt = Date.now();
+        publishRoomState(st);
+        renderGame();
+        maybeTriggerBotTurn();
+      }
+
+      // ================================================================
+      // GAMEPLAY INTERACTION & BOT TURN
+      // ================================================================
+      function onCellClick(idx) {
+        if (!activeRoom) return;
+        const st = activeRoom.state;
+        if (st.winner || st.board[idx] !== null || st.awaitingLoserDecision) return;
+
+        // Tutorial Mode
+        if (activeRoom.mode === 'tutorial') {
+          handleTutorialCellClick(idx);
+          return;
+        }
+
+        // Enforce turn ownership in Online & Bot modes
+        if (st.mode === 'online') {
+          if (!st.players.X || !st.players.O) {
+            showToast('Waiting for opponent to join!', 'info');
+            return;
+          }
+          const mySym = getMyPlayerSymbol(st);
+          if (!mySym || st.currentPlayer !== mySym) return;
+        } else if (st.mode === 'bot') {
+          if (st.currentPlayer !== 'X') return;
+        }
+
+        const mover = st.currentPlayer;
+        if (!applyMoveToState(st, idx)) return;
+
+        if (mover === 'X') SFX.placeX(); else SFX.placeO();
+        if (st.lastVanishedIndex !== -1) SFX.vanish();
+        if (st.winner) {
+          const mySym = getMyPlayerSymbol(st);
+          if (st.mode === 'bot' && st.winner === 'O') SFX.lose();
+          else if (st.mode === 'online' && mySym && mySym !== st.winner) SFX.lose();
+          else SFX.win();
+        }
+
+        publishRoomState(st);
+        renderGame();
+        maybeTriggerBotTurn();
+      }
+
+      function maybeTriggerBotTurn() {
+        if (!activeRoom) return;
+        const st = activeRoom.state;
+        if (st.mode !== 'bot' || st.winner || st.currentPlayer !== 'O') return;
+        if (botTimer) clearTimeout(botTimer);
+        botTimer = setTimeout(() => {
+          if (!activeRoom || activeRoom.state.winner || activeRoom.state.currentPlayer !== 'O') return;
+          const botIdx = chooseBotMove(activeRoom.state, activeRoom.state.botDiff);
+          if (botIdx === -1) return;
+          applyMoveToState(activeRoom.state, botIdx);
+          SFX.placeO();
+          if (activeRoom.state.lastVanishedIndex !== -1) SFX.vanish();
+          if (activeRoom.state.winner) SFX.lose();
+          publishRoomState(activeRoom.state);
+          renderGame();
+        }, 420);
+      }
+
+      // ================================================================
+      // TUTORIAL ENGINE & DYNAMIC SVG POINTER ARROW
+      // ================================================================
+      function startTutorialMatch() {
+        cleanupLocalTimers();
+        disconnectMqtt();
+        const st = createInitialRoomState('TUTORIAL', 0, 'tutorial', 'easy');
+        activeRoom = { roomCode: null, brokerIdx: 0, mode: 'tutorial', isOnline: false, state: st, joinedAt: 0 };
+        tutState = { step: 0, waitingBot: false };
+        showView('view-game');
+        renderGame();
+        openModal('modal-tut-intro');
+      }
+
+      function handleTutorialCellClick(idx) {
+        if (!tutState || tutState.waitingBot) return;
+        const stepObj = TUTORIAL_STEPS[tutState.step];
+        if (!stepObj || idx !== stepObj.target) {
+          showToast('Tap the glowing gold square!', 'info');
+          return;
+        }
+
+        const st = activeRoom.state;
+        hideTutorialCallout();
+        applyMoveToState(st, idx);
+        SFX.placeX();
+        if (st.lastVanishedIndex !== -1) SFX.vanish();
+        renderGame();
+
+        if (st.winner) {
+          SFX.win();
+          $('tut-bar-fill').style.width = '100%';
+          prefs.onboarded = true;
+          savePrefs();
+          setTimeout(() => openModal('modal-tutorial-done'), 650);
+          return;
+        }
+
+        tutState.waitingBot = true;
+        renderGame();
+        if (stepObj.oCallout) showTutorialCallout(stepObj.oCallout);
+
+        const delay = stepObj.oCallout ? 2100 : 750;
+        botTimer = setTimeout(() => {
+          if (!activeRoom || activeRoom.mode !== 'tutorial') return;
+          hideTutorialCallout();
+          applyMoveToState(st, stepObj.botMove);
+          SFX.placeO();
+          if (st.lastVanishedIndex !== -1) SFX.vanish();
+          tutState.step += 1;
+          tutState.waitingBot = false;
+          renderGame();
+          const nextStep = TUTORIAL_STEPS[tutState.step];
+          if (nextStep && nextStep.xCallout) showTutorialCallout(nextStep.xCallout);
+        }, delay);
+      }
+
       function hideTutorialCallout() {
         activeArrowConfig = null;
         $('callout-top').innerHTML = '';
@@ -1615,7 +2423,6 @@
         hideTutorialCallout();
         if (!cfg) return;
         activeArrowConfig = cfg;
-        // Place callout above board for top-row cells (0,1,2), below board for mid/bottom cells (3..8)
         const placeTop = cfg.cell <= 2;
         const slot = placeTop ? $('callout-top') : $('callout-bottom');
         const box = document.createElement('div');
@@ -1646,7 +2453,7 @@
         const d = `M ${startX} ${startY} Q ${ctrlX} ${midY}, ${endX} ${endY}`;
 
         const path = $('arrow-path');
-        const color = activeArrowConfig.theme === 'o' ? '#ff00d4' : '#00f0ff';
+        const color = activeArrowConfig.theme === 'o' ? '#ff2bd6' : '#00f5ff';
         path.setAttribute('d', d);
         path.setAttribute('stroke', color);
         path.setAttribute('marker-end', activeArrowConfig.theme === 'o' ? 'url(#arrowhead-o)' : 'url(#arrowhead-x)');
@@ -1656,7 +2463,9 @@
       window.addEventListener('resize', positionTutorialArrow);
       window.addEventListener('scroll', positionTutorialArrow, { passive: true });
 
-      // Build Board DOM once
+      // ================================================================
+      // RENDER GAME UI
+      // ================================================================
       function buildBoardDOM() {
         const board = $('board');
         board.innerHTML = '';
@@ -1671,30 +2480,29 @@
         }
       }
 
-      // Render Game View
       function renderGame() {
-        if (!activeMatch) return;
-        const d = activeMatch.data;
+        if (!activeRoom) return;
+        const st = activeRoom.state;
+        const isTut = activeRoom.mode === 'tutorial';
+        const showRoom = activeRoom.isOnline && !isTut;
 
-        // Room bar & spectator panel
-        const showRoom = activeMatch.isOnlineRoom && !prefs.offlineMode && !OFFLINE_LOCKED;
         $('room-bar').classList.toggle('hidden', !showRoom);
         $('spectator-card').classList.toggle('hidden', !showRoom);
         if (showRoom) {
-          $('room-code-display').textContent = activeMatch.roomCode || '------';
-          $('spec-count').textContent = `${d.spectators.length} / 10`;
+          $('room-code-display').textContent = activeRoom.roomCode || '------';
+          $('spec-count').textContent = `${st.spectators.length} / 10`;
           const specList = $('spec-list');
-          if (!d.spectators.length) {
+          if (!st.spectators.length) {
             specList.innerHTML = `<span class="spec-chip" style="color:var(--muted);">No spectators waiting</span>`;
           } else {
-            specList.innerHTML = d.spectators.map((s, idx) =>
-              `<span class="spec-chip ${idx === 0 ? 'next-up' : ''}">#${idx + 1} ${escapeHtml(s.name)}${idx === 0 ? ' (Next)' : ''}</span>`
-            ).join('');
+            specList.innerHTML = st.spectators.map((s, idx) => {
+              const cls = s.id === myClientId ? 'me' : (idx === 0 ? 'next-up' : '');
+              return `<span class="spec-chip ${cls}">#${idx + 1} ${escapeHtml(s.name)}${idx === 0 ? ' (Next)' : ''}</span>`;
+            }).join('');
           }
         }
 
         // Tutorial header
-        const isTut = activeMatch.mode === 'tutorial';
         $('tut-header').classList.toggle('hidden', !isTut);
         if (isTut && tutState) {
           const stepNum = Math.min(tutState.step + 1, TUTORIAL_STEPS.length);
@@ -1706,45 +2514,69 @@
         }
 
         // HUD
-        $('name-x').textContent = d.playerX.name;
-        $('name-o').textContent = d.playerO.name;
-        $('score-x').textContent = d.scores.X;
-        $('score-o').textContent = d.scores.O;
-        $('slot-x').className = 'player-slot' + (!d.winner && d.turn === 'X' ? ' active-x' : '');
-        $('slot-o').className = 'player-slot right' + (!d.winner && d.turn === 'O' ? ' active-o' : '');
+        const nameX = st.players.X ? st.players.X.name : 'Waiting...';
+        const nameO = st.players.O ? st.players.O.name : 'Waiting...';
+        $('name-x').textContent = nameX;
+        $('name-o').textContent = nameO;
+        $('score-x').textContent = st.players.X ? st.players.X.score : 0;
+        $('score-o').textContent = st.players.O ? st.players.O.score : 0;
+        $('slot-x').className = 'player-slot' + (!st.winner && st.currentPlayer === 'X' ? ' active-x' : '');
+        $('slot-o').className = 'player-slot right' + (!st.winner && st.currentPlayer === 'O' ? ' active-o' : '');
 
-        // Board ambient glow
-        $('board-wrap').setAttribute('data-turn', d.winner || d.turn);
+        $('board-wrap').setAttribute('data-turn', st.winner || st.currentPlayer);
 
-        // Turn Banner
+        // Turn / Status Banner
         const tb = $('turn-banner');
-        if (d.winner) {
-          const wName = d.winner === 'X' ? d.playerX.name : d.playerO.name;
-          tb.textContent = `${wName} (${d.winner}) Wins!`;
-          tb.style.borderColor = d.winner === 'X' ? 'var(--cyan)' : 'var(--magenta)';
-        } else if (d.mode === 'online' && !d.playerO.uid) {
+        if (st.awaitingLoserDecision) {
+          const dec = st.awaitingLoserDecision;
+          tb.textContent = `🏆 ${dec.winnerName} Wins! Waiting for ${dec.loserName} to decide...`;
+          tb.style.borderColor = dec.winnerSymbol === 'X' ? 'var(--cyan)' : 'var(--magenta)';
+        } else if (st.winner) {
+          const wName = st.winner === 'X' ? nameX : nameO;
+          tb.textContent = `🏆 ${wName} (${st.winner}) Wins!`;
+          tb.style.borderColor = st.winner === 'X' ? 'var(--cyan)' : 'var(--magenta)';
+        } else if (st.mode === 'online' && (!st.players.X || !st.players.O)) {
           tb.textContent = 'Waiting for Opponent to Join...';
           tb.style.borderColor = 'var(--gold)';
         } else {
-          const curName = d.turn === 'X' ? d.playerX.name : d.playerO.name;
-          tb.textContent = `${curName}'s Turn (${d.turn})`;
-          tb.style.borderColor = d.turn === 'X' ? 'rgba(0,240,255,0.5)' : 'rgba(255,0,212,0.5)';
+          const curName = st.currentPlayer === 'X' ? nameX : nameO;
+          tb.textContent = `${curName}'s Turn (${st.currentPlayer})`;
+          tb.style.borderColor = st.currentPlayer === 'X' ? 'rgba(0,245,255,0.55)' : 'rgba(255,43,214,0.55)';
         }
 
-        // Next Round button
-        const canNextRound = d.winner && !isTut && (activeMatch.isHost || !activeMatch.isOnlineRoom);
-        $('btn-next-round').classList.toggle('hidden', !canNextRound);
-        if (canNextRound) {
-          $('btn-next-round').textContent = d.spectators.length > 0 ? 'Next Challenger' : 'Play Next Round';
+        // Next Round button (only when Bot lost, since human loser uses Post-Loss Decision Modal)
+        const showNextRound = !!(st.winner && !st.awaitingLoserDecision && !isTut);
+        $('btn-next-round').classList.toggle('hidden', !showNextRound);
+
+        // Post-Loss Decision Modal visibility
+        const dec = st.awaitingLoserDecision;
+        const shouldShowLoserModal = !!(
+          dec && (
+            (st.mode === 'online' && dec.loserId === myClientId) ||
+            (st.mode === 'bot' && dec.loserId === myClientId) ||
+            (st.mode === 'local')
+          )
+        );
+        if (shouldShowLoserModal) {
+          $('loser-modal-title').textContent = st.mode === 'local'
+            ? `${dec.loserName} Lost! — ${dec.winnerName} Wins!`
+            : `You Lost! — ${dec.winnerName} Wins!`;
+          $('loser-modal-sub').textContent = 'Choose whether to stay in this room or leave:';
+          $('loser-modal-hint').textContent = st.spectators.length > 0
+            ? `Spectators waiting — staying moves you to the back of the queue (#${st.spectators.length + 1}).`
+            : 'No spectators in queue — staying starts a rematch!';
+          openModal('modal-loser-decision');
+        } else {
+          closeModal('modal-loser-decision');
         }
 
-        // Cells
-        const oldestX = (!d.winner && d.movesX.length === 3) ? d.movesX[0] : -1;
-        const oldestO = (!d.winner && d.movesO.length === 3) ? d.movesO[0] : -1;
+        // Render 9 Cells
+        const oldestX = (!st.winner && st.movesX.length === 3) ? st.movesX[0] : -1;
+        const oldestO = (!st.winner && st.movesO.length === 3) ? st.movesO[0] : -1;
 
         for (let i = 0; i < 9; i++) {
           const cell = $(`cell-${i}`);
-          const val = d.board[i];
+          const val = st.board[i];
           cell.className = 'cell';
 
           if (val === 'X') {
@@ -1757,440 +2589,94 @@
             cell.innerHTML = '';
           }
 
-          if (d.winner) {
+          if (st.winner) {
             cell.classList.add('locked');
-            if (d.winLine && d.winLine.includes(i)) {
+            if (st.winningLine && st.winningLine.includes(i)) {
               cell.classList.add('win-cell');
             } else {
               cell.classList.add('dim-loser');
             }
           } else {
-            // Distinguish ACTIVE player's oldest piece vs INACTIVE player's oldest piece
             if (i === oldestX) {
-              cell.classList.add(d.turn === 'X' ? 'fading-active-x' : 'fading-passive');
+              if (st.currentPlayer === 'X') {
+                cell.classList.add('fading-active-x');
+                cell.insertAdjacentHTML('beforeend', '<span class="next-out-tag">NEXT OUT</span>');
+              } else {
+                cell.classList.add('fading-passive');
+              }
             }
             if (i === oldestO) {
-              cell.classList.add(d.turn === 'O' ? 'fading-active-o' : 'fading-passive');
+              if (st.currentPlayer === 'O') {
+                cell.classList.add('fading-active-o');
+                cell.insertAdjacentHTML('beforeend', '<span class="next-out-tag">NEXT OUT</span>');
+              } else {
+                cell.classList.add('fading-passive');
+              }
             }
           }
 
-          if (i === d.lastMoveIndex && val) {
+          if (i === st.lastMoveIndex && val) {
             const svg = cell.querySelector('.piece-svg');
             if (svg) svg.classList.add('pop-in');
           }
-          if (i === d.lastVanishedIndex && !val) {
+          if (i === st.lastVanishedIndex && !val) {
             cell.classList.add('vanish-flash');
           }
 
-          // Tutorial target highlight
-          if (isTut && tutState && !tutState.waitingBot && !d.winner) {
+          if (isTut && tutState && !tutState.waitingBot && !st.winner) {
             const stepObj = TUTORIAL_STEPS[tutState.step];
-            if (stepObj && stepObj.target === i) {
-              cell.classList.add('tut-target');
-            } else {
-              cell.classList.add('locked');
-            }
+            if (stepObj && stepObj.target === i) cell.classList.add('tut-target');
+            else cell.classList.add('locked');
           }
         }
 
         if (activeArrowConfig) requestAnimationFrame(positionTutorialArrow);
       }
 
-      function escapeHtml(str) {
-        return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-      }
-
-      // Cell Click Handler
-      function onCellClick(idx) {
-        if (!activeMatch) return;
-        const d = activeMatch.data;
-        if (d.winner || d.board[idx] !== null) return;
-
-        // Tutorial mode
-        if (activeMatch.mode === 'tutorial') {
-          if (!tutState || tutState.waitingBot) return;
-          const stepObj = TUTORIAL_STEPS[tutState.step];
-          if (!stepObj || idx !== stepObj.target) {
-            showToast('Tap the highlighted gold square!', 'info');
-            return;
-          }
-          hideTutorialCallout();
-          applyMoveToData(d, idx);
-          SFX.placeX();
-          if (d.lastVanishedIndex !== -1) SFX.vanish();
-          renderGame();
-
-          if (d.winner) {
-            SFX.win();
-            $('tut-bar-fill').style.width = '100%';
-            prefs.onboarded = true;
-            savePrefs();
-            setTimeout(() => openModal('modal-tutorial-done'), 650);
-            return;
-          }
-
-          // Bot's choreographed response
-          tutState.waitingBot = true;
-          renderGame();
-          if (stepObj.oCallout) {
-            showTutorialCallout(stepObj.oCallout);
-          }
-          const delay = stepObj.oCallout ? 2000 : 750;
-          botTimer = setTimeout(() => {
-            if (!activeMatch || activeMatch.mode !== 'tutorial') return;
-            hideTutorialCallout();
-            applyMoveToData(d, stepObj.botMove);
-            SFX.placeO();
-            if (d.lastVanishedIndex !== -1) SFX.vanish();
-            tutState.step += 1;
-            tutState.waitingBot = false;
-            renderGame();
-            const nextStep = TUTORIAL_STEPS[tutState.step];
-            if (nextStep && nextStep.xCallout) {
-              showTutorialCallout(nextStep.xCallout);
-            }
-          }, delay);
-          return;
-        }
-
-        // Online Guest -> send move to Host
-        if (activeMatch.isOnlineRoom && !activeMatch.isHost) {
-          const mySide = d.playerX.uid === prefs.clientId ? 'X' : (d.playerO.uid === prefs.clientId ? 'O' : null);
-          if (!mySide || d.turn !== mySide) return;
-          if (guestConn && guestConn.open) {
-            guestConn.send({ type: 'MOVE', idx, uid: prefs.clientId });
-          }
-          return;
-        }
-
-        // Online Host / Bot / Local
-        if (d.mode === 'online') {
-          if (!d.playerO.uid) { showToast('Waiting for a friend to join!', 'info'); return; }
-          const mySide = d.playerX.uid === prefs.clientId ? 'X' : (d.playerO.uid === prefs.clientId ? 'O' : null);
-          if (!mySide || d.turn !== mySide) return;
-        } else if (d.mode === 'bot' && d.turn !== 'X') {
-          return;
-        }
-
-        executeAuthoritativeMove(idx);
-      }
-
-      function executeAuthoritativeMove(idx) {
-        if (!activeMatch) return;
-        const d = activeMatch.data;
-        const mover = d.turn;
-        if (!applyMoveToData(d, idx)) return;
-
-        if (mover === 'X') SFX.placeX(); else SFX.placeO();
-        if (d.lastVanishedIndex !== -1) SFX.vanish();
-        if (d.winner) SFX.win();
-
-        renderGame();
-        broadcastState();
-
-        // Trigger AI Bot turn if applicable
-        if (!d.winner && d.mode === 'bot' && d.turn === 'O') {
-          botTimer = setTimeout(() => {
-            if (!activeMatch || activeMatch.data.winner) return;
-            const botIdx = chooseBotMove(activeMatch.data, prefs.difficulty);
-            if (botIdx !== -1) executeAuthoritativeMove(botIdx);
-          }, 420);
-        }
-      }
-
-      // Next Round & King-of-the-Hill Spectator Queue Rotation
-      function startNextRound() {
-        if (!activeMatch) return;
-        const d = activeMatch.data;
-        SFX.click();
-
-        if (d.spectators.length > 0 && d.winner) {
-          const winnerPlayer = d.winner === 'X' ? d.playerX : d.playerO;
-          const loserPlayer = d.winner === 'X' ? d.playerO : d.playerX;
-          const nextChallenger = d.spectators.shift();
-
-          // Move loser to back of spectator queue (unless bot/local dummy)
-          if (loserPlayer.uid && loserPlayer.uid !== 'BOT' && loserPlayer.uid !== 'LOCAL_O') {
-            d.spectators.push(loserPlayer);
-          }
-
-          d.playerX = winnerPlayer;
-          d.playerO = nextChallenger;
-          d.mode = 'online';
-          d.scores = { X: 0, O: 0 };
-          d.starter = 'X';
-        } else {
-          // Alternate starting player between rounds
-          d.starter = d.starter === 'X' ? 'O' : 'X';
-        }
-
-        d.board = Array(9).fill(null);
-        d.movesX = [];
-        d.movesO = [];
-        d.turn = d.starter;
-        d.winner = null;
-        d.winLine = null;
-        d.lastMoveIndex = -1;
-        d.lastVanishedIndex = -1;
-        d.round += 1;
-
-        renderGame();
-        broadcastState();
-
-        if (d.mode === 'bot' && d.turn === 'O') {
-          botTimer = setTimeout(() => {
-            if (!activeMatch || activeMatch.data.winner) return;
-            const botIdx = chooseBotMove(activeMatch.data, prefs.difficulty);
-            if (botIdx !== -1) executeAuthoritativeMove(botIdx);
-          }, 450);
-        }
-      }
-
-      // Start Modes (Tutorial, Bot, Local, Online Host, Online Join)
-      function startTutorialMatch() {
-        cleanupMatch();
-        const data = createInitialGameData('tutorial', prefs.nickname, 'Tutorial Bot');
-        activeMatch = { mode: 'tutorial', isHost: true, isOnlineRoom: false, roomCode: null, data };
-        tutState = { step: 0, waitingBot: false };
-        showView('view-game');
-        renderGame();
-        openModal('modal-tut-intro');
-      }
-
-      function hostRoom(mode) {
-        cleanupMatch();
-        const nameO = mode === 'bot' ? `Neon Bot (${prefs.difficulty.toUpperCase()})` : (mode === 'local' ? 'Player 2' : 'Waiting for friend...');
-        const data = createInitialGameData(mode, prefs.nickname, nameO);
-
-        if (!isOnlineEnabled()) {
-          activeMatch = { mode, isHost: true, isOnlineRoom: false, roomCode: null, data };
-          showView('view-game');
-          renderGame();
-          return;
-        }
-
-        const code = generateRoomCode();
-        activeMatch = { mode, isHost: true, isOnlineRoom: true, roomCode: code, data };
-        showView('view-game');
-        renderGame();
-
-        const p = new window.Peer(PEER_PREFIX + code);
-        peer = p;
-
-        p.on('open', () => {
-          showToast(`Room ${code} created!`, 'success');
-        });
-
-        p.on('connection', (conn) => {
-          conn.on('data', (msg) => {
-            if (!msg || !activeMatch) return;
-            if (msg.type === 'JOIN') {
-              const { uid, name } = msg;
-              const d = activeMatch.data;
-              if (d.mode === 'online' && !d.playerO.uid) {
-                d.playerO = { uid, name: name || 'Friend' };
-                hostConns.set(uid, conn);
-                showToast(`${d.playerO.name} joined as Player O!`, 'success');
-              } else {
-                const exists = d.spectators.some((s) => s.uid === uid);
-                if (!exists) {
-                  if (d.spectators.length >= 10) {
-                    conn.send({ type: 'REJECT', reason: 'Spectator queue is full (10/10).' });
-                    setTimeout(() => conn.close(), 200);
-                    return;
-                  }
-                  d.spectators.push({ uid, name: name || 'Spectator' });
-                  showToast(`${name || 'Spectator'} joined the spectator queue!`, 'info');
-                }
-                hostConns.set(uid, conn);
-              }
-              renderGame();
-              broadcastState();
-            } else if (msg.type === 'MOVE') {
-              const d = activeMatch.data;
-              const expectedUid = d.turn === 'X' ? d.playerX.uid : d.playerO.uid;
-              if (msg.uid === expectedUid) {
-                executeAuthoritativeMove(msg.idx);
-              }
-            }
-          });
-
-          conn.on('close', () => {
-            if (!activeMatch) return;
-            const d = activeMatch.data;
-            let leftUid = null;
-            hostConns.forEach((c, u) => { if (c === conn) leftUid = u; });
-            if (!leftUid) return;
-            hostConns.delete(leftUid);
-
-            const specIdx = d.spectators.findIndex((s) => s.uid === leftUid);
-            if (specIdx !== -1) {
-              d.spectators.splice(specIdx, 1);
-            } else if (d.playerO.uid === leftUid) {
-              if (d.spectators.length > 0) {
-                d.playerO = d.spectators.shift();
-                showToast(`${d.playerO.name} stepped in as Player O!`, 'info');
-              } else {
-                d.playerO = { uid: null, name: 'Waiting for friend...' };
-                showToast('Opponent left the room.', 'info');
-              }
-            }
-            renderGame();
-            broadcastState();
-          });
-        });
-
-        p.on('error', () => {
-          if (activeMatch && activeMatch.mode === 'online') {
-            showToast('Could not connect to PeerJS signaling server.', 'error');
-          }
-        });
-      }
-
-      function joinRoomByCode(explicitCode) {
-        const code = (typeof explicitCode === 'string' ? explicitCode : $('input-join-code').value).trim().toUpperCase();
-        if (code.length < 4) { showToast('Enter a valid 6-character Room Code.', 'error'); return; }
-        if (!isOnlineEnabled()) { showToast('Online Mode is currently unavailable.', 'error'); return; }
-
-        SFX.click();
-        showToast(`Connecting to Room ${code}...`, 'info');
-        destroyPeer();
-
-        const p = new window.Peer();
-        peer = p;
-        let settled = false;
-
-        const failTimer = setTimeout(() => {
-          if (!settled) {
-            settled = true;
-            destroyPeer();
-            $('input-join-code').value = code;
-            showView('view-lobby');
-            showToast(`Could not find room "${code}".`, 'error');
-          }
-        }, 8000);
-
-        p.on('open', () => {
-          const conn = p.connect(PEER_PREFIX + code, { reliable: true });
-          guestConn = conn;
-          conn.on('open', () => {
-            conn.send({ type: 'JOIN', uid: prefs.clientId, name: prefs.nickname });
-          });
-          conn.on('data', (msg) => {
-            if (!msg) return;
-            if (msg.type === 'REJECT') {
-              settled = true; clearTimeout(failTimer);
-              showToast(msg.reason || 'Room Full.', 'error');
-              destroyPeer();
-              return;
-            }
-            if (msg.type === 'STATE') {
-              if (!settled) {
-                settled = true; clearTimeout(failTimer);
-                activeMatch = { mode: msg.data.mode, isHost: false, isOnlineRoom: true, roomCode: code, data: msg.data };
-                $('input-join-code').value = '';
-                showView('view-game');
-                showToast(`Connected to Room ${code}!`, 'success');
-              } else if (activeMatch) {
-                const prev = activeMatch.data;
-                activeMatch.data = msg.data;
-                if (msg.data.lastMoveIndex !== prev.lastMoveIndex && msg.data.lastMoveIndex !== -1) {
-                  SFX.placeX();
-                  if (msg.data.lastVanishedIndex !== -1) SFX.vanish();
-                }
-                if (msg.data.winner && !prev.winner) SFX.win();
-              }
-              renderGame();
-            }
-          });
-          conn.on('close', () => {
-            if (activeMatch && !activeMatch.isHost) {
-              showToast('Host closed the room.', 'info');
-              cleanupMatch();
-              showView('view-lobby');
-            }
-          });
-        });
-
-        p.on('error', () => {
-          if (!settled) {
-            settled = true; clearTimeout(failTimer);
-            $('input-join-code').value = code;
-            showView('view-lobby');
-            showToast(`Room "${code}" not found or unreachable.`, 'error');
-            destroyPeer();
-          }
-        });
-      }
-
-      // Share Link Button
+      // ================================================================
+      // SHARE LINK & OFFLINE PACKAGE DOWNLOAD
+      // ================================================================
       async function shareRoomLink() {
-        if (!activeMatch || !activeMatch.roomCode) return;
+        if (!activeRoom || !activeRoom.roomCode) return;
         SFX.click();
-        const code = activeMatch.roomCode;
-        const base = (window.location.origin && window.location.origin !== 'null')
-          ? (window.location.origin + window.location.pathname)
-          : window.location.href.split('?')[0].split('#')[0];
-        const inviteUrl = `${base}?room=${code}`;
+        const code = activeRoom.roomCode;
+        const bIdx = activeRoom.brokerIdx || 0;
+        const isHttp = /^https?:$/i.test(window.location.protocol);
+        const inviteUrl = isHttp
+          ? `${window.location.origin}${window.location.pathname}?room=${code}&b=${bIdx}`
+          : null;
+
+        const shareText = inviteUrl
+          ? `Join my Infinite Neon Tic-Tac-Toe room (${code})!`
+          : `Join my Infinite Neon Tic-Tac-Toe room! Enter Room Code: ${code}`;
 
         if (typeof navigator.share === 'function') {
           try {
-            await navigator.share({
-              title: 'Infinite Neon Tic-Tac-Toe',
-              text: `Join my Infinite Neon Tic-Tac-Toe room (${code})!`,
-              url: inviteUrl
-            });
+            const payload = inviteUrl
+              ? { title: 'Infinite Neon Tic-Tac-Toe', text: shareText, url: inviteUrl }
+              : { title: 'Infinite Neon Tic-Tac-Toe', text: shareText };
+            await navigator.share(payload);
             return;
           } catch (err) {
             if (err && err.name === 'AbortError') return;
           }
         }
 
-        copyText(inviteUrl, 'Link Copied!');
+        copyText(inviteUrl || shareText, inviteUrl ? 'Link Copied!' : `Code ${code} Copied!`);
         const lbl = $('btn-share-link-label');
         if (lbl) {
-          lbl.textContent = 'Link Copied!';
+          lbl.textContent = inviteUrl ? 'Link Copied!' : 'Code Copied!';
           setTimeout(() => { if (lbl) lbl.textContent = 'Share Link'; }, 2000);
         }
       }
 
-      // Auto-Join Pending Invite URL
-      function attemptAutoJoinPendingInvite() {
-        if (!pendingInviteCode || OFFLINE_LOCKED) return;
-        const code = pendingInviteCode;
-        pendingInviteCode = null;
-        clearInviteFromUrl();
-        updateInviteUI();
-
-        if (prefs.offlineMode) {
-          prefs.offlineMode = false;
-          savePrefs();
-          updateConnectionUI();
-        }
-
-        showView('view-lobby');
-        $('input-join-code').value = code;
-
-        let tries = 0;
-        const waitPeer = () => {
-          if (typeof window.Peer === 'function') {
-            updateConnectionUI();
-            joinRoomByCode(code);
-          } else if (tries < 20) {
-            tries += 1;
-            setTimeout(waitPeer, 200);
-          } else {
-            showToast(`Could not load online mode for Room ${code}.`, 'error');
-          }
-        };
-        waitPeer();
-      }
-
-      // Download Self-Contained Offline HTML
       function downloadOfflinePackage() {
         SFX.click();
         let html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-        html = html.replace(/<script[^>]*peerjs[^>]*><\/script>/gi, '<!-- PeerJS stripped for offline package -->');
+        // Safely strip MQTT script tag WITHOUT using literal closing script tag in JS!
+        const closeScriptTag = '<' + '/script>';
+        const mqttScriptRegex = new RegExp('<script[^>]*mqtt[^>]*>' + closeScriptTag, 'gi');
+        html = html.replace(mqttScriptRegex, '<!-- MQTT stripped for offline package -->');
         html = html.replace('const OFFLINE_LOCKED = false;', 'const OFFLINE_LOCKED = true;');
         const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
         const url = URL.createObjectURL(blob);
@@ -2201,10 +2687,26 @@
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showToast('Offline version downloaded!', 'success');
+        showToast('Offline package downloaded!', 'success');
       }
 
-      // Bind UI Events
+      // ================================================================
+      // EVENT BINDINGS & BOOT
+      // ================================================================
+      function syncDifficultyUI() {
+        document.querySelectorAll('.diff-btn').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-diff') === prefs.difficulty);
+        });
+      }
+
+      function openOptionsModal() {
+        SFX.click();
+        $('settings-nick').value = prefs.nickname;
+        $('btn-options-leave-room').classList.toggle('hidden', !activeRoom);
+        updateLobbyConnUI();
+        openModal('modal-options');
+      }
+
       function bindEvents() {
         $('onboard-nick').value = prefs.nickname;
         $('settings-nick').value = prefs.nickname;
@@ -2212,27 +2714,35 @@
         $('btn-sound').addEventListener('click', () => {
           prefs.sound = !prefs.sound;
           savePrefs();
-          updateConnectionUI();
+          updateLobbyConnUI();
           if (prefs.sound) SFX.click();
         });
 
         $('btn-help').addEventListener('click', () => { SFX.click(); openModal('modal-help'); });
-        $('btn-settings').addEventListener('click', () => {
+        $('btn-options').addEventListener('click', openOptionsModal);
+        $('btn-room-options').addEventListener('click', openOptionsModal);
+
+        $('btn-options-help').addEventListener('click', () => {
           SFX.click();
-          $('settings-nick').value = prefs.nickname;
-          updateConnectionUI();
-          openModal('modal-settings');
+          closeModal('modal-options');
+          openModal('modal-help');
+        });
+
+        $('btn-options-leave-room').addEventListener('click', () => {
+          SFX.click();
+          closeModal('modal-options');
+          openModal('modal-leave');
         });
 
         document.querySelectorAll('[data-close]').forEach((btn) => {
           btn.addEventListener('click', () => { SFX.click(); closeModal(btn.getAttribute('data-close')); });
         });
 
+        // Onboarding
         $('btn-start-tutorial').addEventListener('click', () => {
           SFX.click();
           const v = $('onboard-nick').value.trim();
           if (v) prefs.nickname = v;
-          $('settings-nick').value = prefs.nickname;
           savePrefs();
           startTutorialMatch();
         });
@@ -2241,33 +2751,44 @@
           SFX.click();
           const v = $('onboard-nick').value.trim();
           if (v) prefs.nickname = v;
-          $('settings-nick').value = prefs.nickname;
           prefs.onboarded = true;
           savePrefs();
-          if (pendingInviteCode) attemptAutoJoinPendingInvite();
-          else showView('view-lobby');
+          if (pendingInvite) {
+            const inv = pendingInvite;
+            pendingInvite = null;
+            updateInviteUI();
+            showView('view-lobby');
+            joinRoomByCode(inv.code, inv.brokerIdx);
+          } else {
+            showView('view-lobby');
+          }
         });
 
-        $('btn-tut-begin').addEventListener('click', () => {
-          SFX.click();
-          closeModal('modal-tut-intro');
-        });
+        $('btn-tut-begin').addEventListener('click', () => { SFX.click(); closeModal('modal-tut-intro'); });
 
         $('btn-tut-skip-inline').addEventListener('click', () => {
           SFX.click();
           prefs.onboarded = true;
           savePrefs();
-          cleanupMatch();
-          if (pendingInviteCode) attemptAutoJoinPendingInvite();
-          else showView('view-lobby');
+          leaveRoomLocalOnly();
+          if (pendingInvite) {
+            const inv = pendingInvite;
+            pendingInvite = null;
+            updateInviteUI();
+            joinRoomByCode(inv.code, inv.brokerIdx);
+          }
         });
 
         $('btn-tutorial-to-lobby').addEventListener('click', () => {
           SFX.click();
           closeModal('modal-tutorial-done');
-          cleanupMatch();
-          if (pendingInviteCode) attemptAutoJoinPendingInvite();
-          else showView('view-lobby');
+          leaveRoomLocalOnly();
+          if (pendingInvite) {
+            const inv = pendingInvite;
+            pendingInvite = null;
+            updateInviteUI();
+            joinRoomByCode(inv.code, inv.brokerIdx);
+          }
         });
 
         $('btn-replay-tutorial').addEventListener('click', () => {
@@ -2276,12 +2797,12 @@
           startTutorialMatch();
         });
 
-        // Lobby buttons
-        $('btn-create-online').addEventListener('click', () => { SFX.click(); hostRoom('online'); });
+        // Lobby
+        $('btn-create-online').addEventListener('click', () => { SFX.click(); createRoom('online'); });
         $('btn-join-online').addEventListener('click', () => joinRoomByCode());
         $('input-join-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') joinRoomByCode(); });
-        $('btn-play-bot').addEventListener('click', () => { SFX.click(); hostRoom('bot'); });
-        $('btn-play-local').addEventListener('click', () => { SFX.click(); hostRoom('local'); });
+        $('btn-play-bot').addEventListener('click', () => { SFX.click(); createRoom('bot'); });
+        $('btn-play-local').addEventListener('click', () => { SFX.click(); createRoom('local'); });
 
         document.querySelectorAll('.diff-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
@@ -2292,80 +2813,88 @@
           });
         });
 
-        // Room & Match Controls
+        // Game Room Controls
         $('btn-copy-code').addEventListener('click', () => {
-          if (activeMatch && activeMatch.roomCode) copyText(activeMatch.roomCode, `Room code ${activeMatch.roomCode} copied!`);
+          if (activeRoom && activeRoom.roomCode) {
+            SFX.click();
+            copyText(activeRoom.roomCode, `Room code ${activeRoom.roomCode} copied!`);
+          }
         });
         $('btn-share-link').addEventListener('click', shareRoomLink);
-        $('btn-next-round').addEventListener('click', startNextRound);
+        $('btn-next-round').addEventListener('click', startNextRoundWhenBotLost);
 
         $('btn-leave-match').addEventListener('click', () => {
           SFX.click();
-          $('leave-modal-desc').textContent = (activeMatch && activeMatch.isOnlineRoom && activeMatch.isHost)
-            ? 'You are the room host. Leaving will close the room for all connected players and spectators.'
-            : 'Are you sure you want to leave the current match and return to the lobby?';
           openModal('modal-leave');
         });
-
         $('btn-confirm-leave').addEventListener('click', () => {
           SFX.click();
-          closeModal('modal-leave');
-          cleanupMatch();
-          showView('view-lobby');
+          executeExplicitLeaveRoom();
         });
 
-        // Settings modal
+        // Post-Loss Decision Modal (2 buttons)
+        $('btn-loser-stay').addEventListener('click', handleLoserStayAsSpectator);
+        $('btn-loser-leave').addEventListener('click', () => {
+          SFX.click();
+          executeExplicitLeaveRoom();
+        });
+
+        // Settings
         $('btn-toggle-sound-setting').addEventListener('click', () => {
           prefs.sound = !prefs.sound;
           savePrefs();
-          updateConnectionUI();
+          updateLobbyConnUI();
           if (prefs.sound) SFX.click();
         });
-
         $('btn-toggle-offline').addEventListener('click', () => {
           if (OFFLINE_LOCKED) return;
           SFX.click();
           prefs.offlineMode = !prefs.offlineMode;
           savePrefs();
-          updateConnectionUI();
+          updateLobbyConnUI();
         });
-
         $('btn-download-offline').addEventListener('click', downloadOfflinePackage);
-
         $('btn-save-settings').addEventListener('click', () => {
           SFX.click();
           const v = $('settings-nick').value.trim();
           if (v) prefs.nickname = v;
           savePrefs();
-          closeModal('modal-settings');
+          closeModal('modal-options');
           showToast('Settings saved!', 'success');
         });
       }
 
-      function syncDifficultyUI() {
-        document.querySelectorAll('.diff-btn').forEach((b) => {
-          b.classList.toggle('active', b.getAttribute('data-diff') === prefs.difficulty);
-        });
-      }
-
-      // Boot
+      // Boot Sequence
       buildBoardDOM();
       syncDifficultyUI();
       bindEvents();
       updateInviteUI();
-      updateConnectionUI();
+      updateLobbyConnUI();
+
+      ensureMqttLoaded().then(updateLobbyConnUI);
+
+      const savedSession = loadSavedSession();
 
       if (!prefs.onboarded) {
         showView('view-onboarding');
-      } else if (pendingInviteCode) {
-        showView('view-lobby');
-        window.addEventListener('load', () => attemptAutoJoinPendingInvite());
-        if (document.readyState === 'complete') attemptAutoJoinPendingInvite();
+      } else if (pendingInvite) {
+        // Explicit invite link takes priority unless it's the exact same saved room
+        if (savedSession && savedSession.roomCode === pendingInvite.code) {
+          pendingInvite = null;
+          restoreSavedSession(savedSession);
+        } else {
+          const inv = pendingInvite;
+          pendingInvite = null;
+          updateInviteUI();
+          showView('view-lobby');
+          joinRoomByCode(inv.code, inv.brokerIdx);
+        }
+      } else if (savedSession) {
+        // Persist across refreshes & browser restarts!
+        restoreSavedSession(savedSession);
       } else {
         showView('view-lobby');
       }
-
-      window.addEventListener('load', updateConnectionUI);
     })();
   </script>
 </body>
